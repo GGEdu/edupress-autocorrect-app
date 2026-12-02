@@ -1,0 +1,37 @@
+name: Primeros pasos
+
+# Abre una vez el issue «Empieza aquí» con los enlaces de configuración del repo.
+# Corre en cada push a la rama principal (también en el primer commit de un repo
+# creado con «Use this template»), pero solo crea el issue si no existe.
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: primeros-pasos
+
+jobs:
+  bienvenida:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Abrir el issue «Empieza aquí» si no existe
+        run: |
+          titulo=$(python3 -c 'import sys; sys.path.insert(0, "corrector"); import bienvenida; print(bienvenida.TITULO)')
+          if gh issue list -R "$GITHUB_REPOSITORY" --state all --limit 500 --json title --jq '.[].title' | grep -Fxq "$titulo"; then
+            echo "El issue ya existe."
+            exit 0
+          fi
+          python3 corrector/bienvenida.py "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" > bienvenida.md
+          gh issue create -R "$GITHUB_REPOSITORY" --title "$titulo" --body-file bienvenida.md

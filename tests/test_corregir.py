@@ -63,6 +63,9 @@ class Corregir(unittest.TestCase):
     def test_configuracion_sin_clave_y_por_defecto(self):
         with self.assertRaisesRegex(corregir.ErrorCorreccion, "IA_CLAVE"):
             corregir.configuracion({"IA_CLAVE": " "})
+        entorno = {"GITHUB_SERVER_URL": "https://github.com", "GITHUB_REPOSITORY": "profe/repo"}
+        with self.assertRaisesRegex(corregir.ErrorCorreccion, "https://github.com/profe/repo/settings/secrets/actions/new"):
+            corregir.configuracion(entorno)
         c = corregir.configuracion({"IA_CLAVE": "k", "IA_URL": "", "IA_MODELO": ""})
         self.assertEqual((c["url"], c["modelo"]), (corregir.URL_POR_DEFECTO, corregir.MODELO_POR_DEFECTO))
 
@@ -90,6 +93,14 @@ class DeExtremoAExtremo(unittest.TestCase):
             r = self.ejecutar(d, s.url)
             self.assertEqual(r.returncode, 1)
             self.assertIn("IA_CLAVE", (d / "error.txt").read_text(encoding="utf-8"))
+
+    def test_clave_rechazada_en_actions_enlaza_a_los_secretos(self):
+        with tempfile.TemporaryDirectory() as tmp, ServidorFalso([(403, {"error": "bad"}, None)]) as s:
+            d = trabajo(tmp)
+            entorno = {**os.environ, "IA_CLAVE": "k", "IA_URL": s.url, "GITHUB_SERVER_URL": "https://github.com",
+                       "GITHUB_REPOSITORY": "profe/repo"}
+            subprocess.run([sys.executable, str(RAIZ / "corrector/corregir.py"), str(d)], capture_output=True, env=entorno)
+            self.assertIn("https://github.com/profe/repo/settings/secrets/actions.", (d / "error.txt").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

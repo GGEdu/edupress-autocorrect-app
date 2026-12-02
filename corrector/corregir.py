@@ -80,6 +80,14 @@ def corregir(d: Path, config: dict, raiz: Path = RAIZ, pedir=ia.pedir) -> dict:
     }
 
 
+def pagina_secretos(entorno: dict, nueva: bool = True) -> str:
+    """Dónde se crea (o se cambia) el secreto IA_CLAVE: el enlace directo si se sabe el repo."""
+    servidor, repo = entorno.get("GITHUB_SERVER_URL"), entorno.get("GITHUB_REPOSITORY")
+    if servidor and repo:
+        return f"{servidor}/{repo}/settings/secrets/actions" + ("/new" if nueva else "")
+    return "Settings → Secrets and variables → Actions"
+
+
 def configuracion(entorno: dict) -> dict:
     def var(nombre: str, defecto: str = "") -> str:
         return (entorno.get(nombre) or "").strip() or defecto
@@ -87,7 +95,8 @@ def configuracion(entorno: dict) -> dict:
     clave = var("IA_CLAVE")
     if not clave:
         raise ErrorCorreccion(
-            "No hay clave: crea el secreto IA_CLAVE en Settings → Secrets and variables → Actions."
+            f"Falta la clave de IA. Créala en {pagina_secretos(entorno)} con el nombre IA_CLAVE "
+            "y la clave del proveedor como valor (los pasos están en el issue «Empieza aquí»)."
         )
     return {"clave": clave, "url": var("IA_URL", URL_POR_DEFECTO), "modelo": var("IA_MODELO", MODELO_POR_DEFECTO)}
 
@@ -100,8 +109,11 @@ def main() -> int:
     try:
         datos = corregir(d, configuracion(os.environ))
     except (ErrorCorreccion, catalogo.PiezaDesconocida, ia.ErrorIA) as error:
-        (d / "error.txt").write_text(f"{error}\n", encoding="utf-8")
-        print(error, file=sys.stderr)
+        mensaje = str(error)
+        if isinstance(error, ia.ErrorIA) and "IA_CLAVE" in mensaje:
+            mensaje += f" Para cambiarla, edita IA_CLAVE en {pagina_secretos(os.environ, nueva=False)}."
+        (d / "error.txt").write_text(f"{mensaje}\n", encoding="utf-8")
+        print(mensaje, file=sys.stderr)
         return 1
     except Exception as error:  # noqa: BLE001 — el docente necesita un aviso, no un traceback mudo
         (d / "error.txt").write_text(f"Error inesperado ({type(error).__name__}). Mira el registro.\n", encoding="utf-8")

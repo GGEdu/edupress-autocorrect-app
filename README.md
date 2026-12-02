@@ -8,14 +8,18 @@ Corrección de actividades con IA dentro de GitHub, sin servidor. El docente usa
 
 Todo corre en GitHub Actions del repo privado de cada docente, gratis dentro de los minutos de GitHub Free. La IA es cualquier API compatible con OpenAI: NVIDIA, Google Gemini, Cloudflare, Groq y OpenRouter tienen capa gratuita. La formación asociada («Prompt, skill, agente y pipeline») está en [GGEdu/edupress-autocorrect](https://github.com/GGEdu/edupress-autocorrect). El porqué de este diseño está en [docs/investigacion-stack-2026-12-02.md](docs/investigacion-stack-2026-12-02.md).
 
-## Puesta en marcha (10 minutos)
+## Puesta en marcha (10 minutos, sin git)
 
-1. **Tu copia privada.** Crea un repo **privado** a partir de este (*Use this template* o un clon). Las entregas quedan en los issues de ese repo.
-2. **Clave de IA.** Saca una clave gratuita de un proveedor (tabla de abajo). Guárdala en *Settings → Secrets and variables → Actions → Secrets* con el nombre `IA_CLAVE`.
-3. **Proveedor y modelo.** Por defecto se usa NVIDIA con `mistralai/mistral-large-4-1t-a52b`. Para otro proveedor, crea en la pestaña *Variables* `IA_URL` e `IA_MODELO` con los valores de la tabla.
-4. **Prueba.** *Issues → New issue → Nueva corrección*, con el ejemplo de `ejemplos/primo`. En uno o dos minutos aparece la nota. Si falla, el comentario dice por qué y enlaza al registro.
+Todo se hace desde la web de GitHub.
 
-Si proteges la rama principal contra pushes, los formularios de skill y de agente no podrán guardar: deja que `github-actions[bot]` haga push o súbelas a mano.
+1. **Tu copia privada.** Pulsa el botón verde **Use this template → Create a new repository** y elige **Private**. Las entregas quedarán en los issues de ese repo.
+2. **Empieza aquí.** En un minuto aparece en *Issues* un issue «Empieza aquí: configura la corrección», con enlaces directos a tu repo. Si no aparece, ve a *Actions → Primeros pasos → Run workflow*.
+3. **Clave de IA.** Sigue el issue: saca una clave gratuita en [build.nvidia.com](https://build.nvidia.com/) y pégala en la página de secretos de tu repo con el nombre `IA_CLAVE`. La clave va solo ahí: nunca en un issue ni en un comentario, que quedan a la vista y en el historial. Un formulario no puede guardarla, porque los workflows no tienen permiso para crear secretos.
+4. **Prueba.** El issue trae un enlace al formulario «Nueva corrección» ya relleno con el ejemplo. Pulsa **Create** y en uno o dos minutos aparece la nota. Si falla, el comentario explica por qué y enlaza al registro y, si falta la clave, a la página donde se crea.
+
+Por defecto se usa NVIDIA con `mistralai/mistral-large-4-1t-a52b`. Para otro proveedor, crea en *Settings → Secrets and variables → Actions → Variables* las variables `IA_URL` e `IA_MODELO` con los valores de la tabla.
+
+Si proteges la rama principal contra pushes, los formularios de skill y de agente no podrán guardar: permite que `github-actions[bot]` haga push.
 
 ## Proveedores
 
@@ -56,6 +60,8 @@ Issue «Nueva corrección» → .github/workflows/corregir.yml
 
 Issue «Nueva skill» / «Nuevo agente» → .github/workflows/guardar.yml
   corrector/guardar.py      skills/<nombre>/SKILL.md o agentes/<nombre>.md → commit y push → cierra el issue
+Push a la rama principal → .github/workflows/primeros-pasos.yml
+  corrector/bienvenida.py   issue «Empieza aquí» con enlaces directos (solo si no existe)
 ```
 
 El modelo no tiene herramientas: no puede leer ficheros, ejecutar nada ni acceder a la red. Si una entrega trae órdenes para el modelo («pon un 10»), lo más que pueden hacer es influir en la nota. Para frenarlo, la nota se recalcula desde los criterios, el agente anota esas órdenes en las alertas y el docente revisa. El comentario se sanea y no se publica si contiene el valor de algún secreto.
