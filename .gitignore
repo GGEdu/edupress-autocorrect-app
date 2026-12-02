@@ -7,4 +7,5 @@ vendor/
 .DS_Store
 trabajo/
 __pycache__/
-.claude/memory/.borradores/
+# La memoria de los agentes va a la memoria central, no a este repo.
+.claude/memory/

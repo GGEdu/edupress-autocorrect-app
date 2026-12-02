@@ -3,42 +3,30 @@ layout: home
 
 hero:
   name: "EduPress Autocorrect"
-  text: "Corrección de actividades con IA dentro de GitHub"
-  tagline: "Formularios de issue, GitHub Actions y una API compatible con OpenAI. Sin servidor y sin git: cada docente trabaja en su copia privada del repo."
+  text: "Corrección de prácticas con IA dentro de GitHub"
+  tagline: "Subes la rúbrica y las entregas; recibes la nota de cada alumno, criterio a criterio. Sin servidor y sin git."
   actions:
     - theme: brand
-      text: Puesta en marcha →
-      link: /guia/empezar/puesta-en-marcha
+      text: Qué es y cómo funciona →
+      link: /guia/
     - theme: alt
-      text: Qué formulario usar
-      link: /guia/formularios/
+      text: Instalación
+      link: /guia/instalacion/1-copia
     - theme: alt
-      text: Decisiones
-      link: /guia/decisiones/
+      text: Uso paso a paso
+      link: /guia/uso/
 
 features:
-  - icon: 📝
-    title: Formularios de issue
-    details: Nueva corrección, Nueva práctica, Nueva skill y Nuevo agente. Se rellenan en la web de GitHub y cada uno lanza su workflow.
-    link: /guia/formularios/
-  - icon: 📦
-    title: Entregas como ficheros
-    details: "Ficheros, carpetas, PDF, Word, OpenDocument o un ZIP por alumno. Cada subida se corrige sola: llega un issue con la tabla de notas, y notas.csv queda como artefacto."
-    link: /guia/formularios/entregas
-  - icon: ⚙️
-    title: GitHub Actions como servidor
-    details: Todo corre en los runners del repo privado de cada docente, dentro de los minutos de GitHub Free.
-    link: /guia/funcionamiento/
-  - icon: 🔌
-    title: Cualquier API compatible con OpenAI
-    details: NVIDIA por defecto. Gemini, Cloudflare, Groq, OpenRouter, Anthropic u OpenAI cambiando dos variables. Una petición por entrega.
-    link: /guia/empezar/proveedores
+  - icon: 🛠️
+    title: "1. Instala"
+    details: Crea tu copia privada del repo y pon una clave de IA gratuita. Diez minutos, todo desde la web de GitHub.
+    link: /guia/instalacion/1-copia
   - icon: 🧩
-    title: Skills y agentes
-    details: Cómo se corrige cada tipo de práctica, en el formato estándar SKILL.md. El agente corrector las junta en el prompt.
-    link: /guia/funcionamiento/prompt
-  - icon: 🛡️
-    title: Nota comprobada
-    details: La nota publicada es la suma de los criterios. El comentario se sanea y no se publica si contiene el valor de un secreto.
-    link: /guia/funcionamiento/nota-y-comentario
+    title: "2. Prepara"
+    details: Explica cómo se corrige cada tipo de práctica (skills) y crea la práctica con su enunciado, su solución y su rúbrica.
+    link: /guia/uso/
+  - icon: 📦
+    title: "3. Corrige"
+    details: Sube las entregas de la clase. Llega un issue con la tabla de notas, un comentario por alumno y las notas en CSV.
+    link: /guia/uso/4-entregas
 ---

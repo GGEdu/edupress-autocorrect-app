@@ -1,6 +1,6 @@
 # edupress-autocorrect-app
 
-**Documentación:** <https://ggedu.github.io/edupress-autocorrect-app/>: qué hace cada formulario, cómo está hecha la app y por qué. Sale de `docs/`.
+**Documentación:** <https://ggedu.github.io/edupress-autocorrect-app/>: qué es, cómo se instala y cómo se usa, paso a paso. Sale de `docs/`.
 
 Corrección de actividades con IA dentro de GitHub, sin servidor. El docente usa formularios de issue y la página de subida de ficheros de GitHub:
 
@@ -11,7 +11,7 @@ En los formularios, las skills y el agente se eligen en desplegables que se actu
 - **Nueva skill:** guarda en el repo cómo se corrige un tipo de práctica (revisar PHP, montaje de PC…). Un workflow la escribe en `skills/`, hace commit y cierra el issue.
 - **Nuevo agente:** lo mismo para un agente corrector propio, en `agentes/`.
 
-Todo corre en GitHub Actions del repo privado de cada docente, gratis dentro de los minutos de GitHub Free. La IA es cualquier API compatible con OpenAI: NVIDIA, Google Gemini, Cloudflare, Groq y OpenRouter tienen capa gratuita. La formación asociada («Prompt, skill, agente y pipeline») está en [GGEdu/edupress-autocorrect](https://github.com/GGEdu/edupress-autocorrect). El porqué de este diseño está en [docs/investigacion-stack-2026-12-02.md](docs/investigacion-stack-2026-12-02.md).
+Todo corre en GitHub Actions del repo privado de cada docente, gratis dentro de los minutos de GitHub Free. La IA es cualquier API compatible con OpenAI: NVIDIA, Google Gemini, Cloudflare, Groq y OpenRouter tienen capa gratuita. La formación asociada («Prompt, skill, agente y pipeline») está en [GGEdu/edupress-autocorrect](https://github.com/GGEdu/edupress-autocorrect).
 
 ## Puesta en marcha (10 minutos, sin git)
 

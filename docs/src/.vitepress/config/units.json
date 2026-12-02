@@ -19,8 +19,8 @@
     "GUIA": {
       "id": "GUIA",
       "code": "guia",
-      "title": "Documentación",
-      "fullTitle": "EduPress Autocorrect · Documentación",
+      "title": "Guía",
+      "fullTitle": "EduPress Autocorrect · Guía",
       "siteTitle": "EduPress</br>Autocorrect",
       "icon": "✅",
       "navbar": [
@@ -29,131 +29,89 @@
           "link": "/"
         },
         {
-          "text": "🚀 Empezar",
-          "link": "/empezar/puesta-en-marcha"
+          "text": "💡 Qué es",
+          "link": "/index"
         },
         {
-          "text": "📝 Formularios",
-          "link": "/formularios/"
+          "text": "🛠️ Instalación",
+          "link": "/instalacion/1-copia"
         },
         {
-          "text": "⚙️ Cómo está hecha",
-          "link": "/funcionamiento/"
-        },
-        {
-          "text": "🧭 Decisiones",
-          "link": "/decisiones/"
+          "text": "📝 Uso",
+          "link": "/uso/"
         }
       ],
       "sidebar": [
         {
-          "text": "🚀 Empezar",
-          "folder": "empezar",
+          "text": "💡 Introducción",
+          "folder": "",
           "collapsed": false,
           "items": [
             {
-              "text": "Puesta en marcha",
-              "link": "/empezar/puesta-en-marcha"
-            },
-            {
-              "text": "Proveedores de IA",
-              "link": "/empezar/proveedores"
-            },
-            {
-              "text": "Datos del alumnado",
-              "link": "/empezar/datos-alumnado"
+              "text": "Qué es y cómo funciona",
+              "link": "/"
             }
           ]
         },
         {
-          "text": "📝 Formularios",
-          "folder": "formularios",
+          "text": "🛠️ Instalación",
+          "folder": "instalacion",
           "collapsed": false,
           "items": [
             {
-              "text": "Qué formulario usar",
-              "link": "/formularios/"
+              "text": "1. Crea tu copia del repo",
+              "link": "/instalacion/1-copia"
             },
             {
-              "text": "Empieza aquí",
-              "link": "/formularios/empieza-aqui"
+              "text": "2. Pon la clave de IA",
+              "link": "/instalacion/2-clave"
             },
             {
-              "text": "Nueva corrección",
-              "link": "/formularios/correccion"
+              "text": "3. Haz una corrección de prueba",
+              "link": "/instalacion/3-prueba"
             },
             {
-              "text": "Nueva práctica",
-              "link": "/formularios/practica"
-            },
-            {
-              "text": "Subir entregas",
-              "link": "/formularios/entregas"
-            },
-            {
-              "text": "Nueva skill",
-              "link": "/formularios/skill"
-            },
-            {
-              "text": "Nuevo agente",
-              "link": "/formularios/agente"
+              "text": "4. Otro proveedor (opcional)",
+              "link": "/instalacion/4-proveedor"
             }
           ]
         },
         {
-          "text": "⚙️ Cómo está hecha",
-          "folder": "funcionamiento",
+          "text": "📝 Uso, de principio a fin",
+          "folder": "uso",
           "collapsed": false,
           "items": [
             {
-              "text": "Flujo general",
-              "link": "/funcionamiento/"
+              "text": "El recorrido",
+              "link": "/uso/"
             },
             {
-              "text": "El prompt",
-              "link": "/funcionamiento/prompt"
+              "text": "1. Sube tus skills",
+              "link": "/uso/1-skills"
             },
             {
-              "text": "Nota y comentario",
-              "link": "/funcionamiento/nota-y-comentario"
+              "text": "2. Crea tu agente (opcional)",
+              "link": "/uso/2-agente"
             },
             {
-              "text": "Entregas por lote",
-              "link": "/funcionamiento/lote"
+              "text": "3. Crea la práctica",
+              "link": "/uso/3-practica"
             },
             {
-              "text": "Guardado y desplegables",
-              "link": "/funcionamiento/guardado"
+              "text": "4. Sube las entregas",
+              "link": "/uso/4-entregas"
             },
             {
-              "text": "Pruebas y esta web",
-              "link": "/funcionamiento/pruebas"
-            }
-          ]
-        },
-        {
-          "text": "🧱 En qué se basa",
-          "folder": "base",
-          "collapsed": false,
-          "items": [
-            {
-              "text": "Piezas y estándares",
-              "link": "/base/"
-            }
-          ]
-        },
-        {
-          "text": "🧭 Decisiones",
-          "folder": "decisiones",
-          "collapsed": false,
-          "items": [
-            {
-              "text": "Decisiones y motivos",
-              "link": "/decisiones/"
+              "text": "5. Revisa las notas",
+              "link": "/uso/5-notas"
             },
             {
-              "text": "Investigación del stack",
-              "link": "/decisiones/investigacion"
+              "text": "Atajo: una entrega suelta",
+              "link": "/uso/correccion-suelta"
+            },
+            {
+              "text": "Si algo falla",
+              "link": "/uso/problemas"
             }
           ]
         }

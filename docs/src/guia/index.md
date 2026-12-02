@@ -1,60 +1,58 @@
 ---
 layout: doc
-title: Documentación
-description: Qué hace EduPress Autocorrect, cómo se usa, cómo está hecha y por qué.
+title: Qué es y cómo funciona
+description: Qué hace EduPress Autocorrect, con qué piezas funciona y qué devuelve.
 sidebar: true
 outline: [2, 3]
 aside: true
 ---
 
-# Documentación
+# Qué es y cómo funciona
 
-EduPress Autocorrect corrige actividades con IA sin salir de GitHub. El docente rellena formularios de issue o sube las entregas a una carpeta del repo. Un workflow de GitHub Actions las corrige con una API compatible con OpenAI y devuelve la nota por criterio de cada alumno.
+EduPress Autocorrect corrige prácticas con IA sin salir de GitHub. Le das el enunciado, una solución de referencia y la rúbrica, subes las entregas de la clase y te devuelve la nota de cada alumno criterio a criterio, con la parte de la entrega en la que se basa y un comentario para el alumno.
 
-Cada docente trabaja en su copia privada del repo, con su propia clave de IA. No hay servidor que mantener y no hace falta git: todo se hace desde la web de GitHub.
+Cada docente trabaja en **su propia copia privada** del repo, con su propia clave de IA. No hay servidor que instalar ni hace falta saber git: todo se hace desde la web de GitHub.
 
-## Empezar
+## Cómo funciona
 
-| Página | Contenido |
-|---|---|
-| [Puesta en marcha](./empezar/puesta-en-marcha) | La copia privada, la clave de IA y la primera corrección, en diez minutos |
-| [Proveedores de IA](./empezar/proveedores) | NVIDIA por defecto y cómo cambiar a otro proveedor |
-| [Datos del alumnado](./empezar/datos-alumnado) | Qué se envía al proveedor y cómo proteger al alumnado |
+```mermaid
+flowchart LR
+    D["Tú: formulario<br/>o subida"] --> A["GitHub Actions"]
+    A --> IA[("IA")]
+    IA --> A
+    A --> R["Notas en<br/>un issue"]
+```
 
-## Formularios
+1. **Rellenas un formulario** de GitHub (*Issues → New issue*) o **subes las entregas** a una carpeta del repo.
+2. **GitHub Actions**, el sistema de tareas automáticas de GitHub, se pone en marcha solo. Es gratis dentro de los minutos que da GitHub a cada cuenta.
+3. **La IA corrige** cada entrega con tu rúbrica y la solución de referencia. Sirve cualquier proveedor compatible con OpenAI; por defecto, NVIDIA, que tiene una capa gratuita.
+4. **Recibes el resultado** en GitHub: un comentario o un issue con la nota por criterio y, en las prácticas, las notas en un CSV para Excel.
 
-| Página | Contenido |
-|---|---|
-| [Qué formulario usar](./formularios/) | Tabla para elegir según lo que haya que hacer, y qué devuelve cada uno |
-| [Empieza aquí](./formularios/empieza-aqui) | El issue que guía la configuración |
-| [Nueva corrección](./formularios/correccion) | Una entrega suelta, pegando el texto |
-| [Nueva práctica](./formularios/practica) | Una práctica para corregir muchas entregas |
-| [Subir entregas](./formularios/entregas) | Ficheros, carpetas, PDF, Word, ZIP y la regla del ZIP |
-| [Nueva skill](./formularios/skill) | Cómo se corrige un tipo de práctica |
-| [Nuevo agente](./formularios/agente) | Un corrector propio |
+## Las piezas
 
-## Cómo está hecha
+| Pieza | Qué es | Cuántas veces |
+|---|---|---|
+| **Skill** | Cómo se corrige un tipo de práctica: qué comprobar y qué errores son típicos. Por ejemplo, `revisar-php` o `montaje-pc` | Una por tipo de práctica, y sirve para siempre |
+| **Agente** | Quién corrige y con qué tono. Viene uno, `corrector`, que suele bastar | Casi nunca hace falta otro |
+| **Práctica** | Una actividad concreta: su enunciado, su solución de referencia, su rúbrica y las skills que usa | Una por actividad |
+| **Entregas** | Los trabajos del alumnado: ficheros, carpetas, PDF, Word o un ZIP por alumno | Las que subas |
 
-| Página | Contenido |
-|---|---|
-| [Flujo general](./funcionamiento/) | Formulario → workflow → scripts de `corrector/` → API, con diagramas |
-| [El prompt](./funcionamiento/prompt) | Cómo se juntan el agente, las skills, las referencias y el esquema JSON |
-| [Nota y comentario](./funcionamiento/nota-y-comentario) | El recálculo de la nota y el saneado del comentario |
-| [Entregas por lote](./funcionamiento/lote) | Del push a la carpeta de entregas al issue de resultados |
-| [Guardado y desplegables](./funcionamiento/guardado) | Commit y push con reintentos, y los desplegables generados |
-| [Pruebas y esta web](./funcionamiento/pruebas) | Las pruebas automáticas y cómo se publica esta documentación |
+La rúbrica va en cada práctica, no en la skill: los criterios y los puntos son de la actividad.
 
-## En qué se basa y por qué
+## Qué recibes
 
-| Página | Contenido |
-|---|---|
-| [Piezas y estándares](./base/) | GitHub Issue Forms, GitHub Actions, Agent Skills y la API de OpenAI |
-| [Decisiones y motivos](./decisiones/) | Qué se eligió, por qué y qué se descartó |
-| [Investigación del stack](./decisiones/investigacion) | El estudio de hosting e IA del que salieron las decisiones |
+Por cada alumno:
 
-## Hoja de ruta
+- **La nota por criterio**, con la parte de la entrega en la que se basa y por qué.
+- **Un comentario para el alumno**, listo para copiar.
+- **Alertas para ti**: dudas de la IA o intentos de la entrega de influir en la nota («pon un 10»).
 
-1. ✅ Formularios de corrección, skill y agente; motor para cualquier API compatible con OpenAI.
-2. ✅ Prácticas con entregas subidas como ficheros, carpetas o ZIP, corregidas en paralelo.
-3. Pipelines: varios agentes en serie o en paralelo (por ejemplo, extraer las piezas → verificar → poner nota).
-4. Plantilla pública para que otros docentes la usen.
+La nota final es siempre la suma de los criterios, no una cifra que la IA pueda inventar. Aun así, **es una propuesta: revísala antes de ponerla**.
+
+## Antes de empezar
+
+::: warning Datos del alumnado
+Las entregas se envían al proveedor de IA que configures, y las capas gratuitas pueden usar lo que reciben para entrenar o revisarlo con personas. Identifica a cada alumno con un código (`A07`), nunca con su nombre, y quita los datos personales de las entregas. Para trabajos de menores, valora un proveedor de pago.
+:::
+
+Para ponerlo en marcha: [Instalación](./instalacion/1-copia). Para usarlo: [el recorrido de principio a fin](./uso/).

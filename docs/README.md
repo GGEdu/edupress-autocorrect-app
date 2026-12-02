@@ -1,13 +1,14 @@
 # Documentación de EduPress Autocorrect
 
-Sitio [VitePress](https://vitepress.dev/) hecho con la plantilla [EduPress](https://github.com/GGEdu/EduPress) (commit `2f9b049`). Se publica en <https://ggedu.github.io/edupress-autocorrect-app/> con `.github/workflows/docs.yml`, solo desde el repo original.
+Sitio [VitePress](https://vitepress.dev/) hecho con la plantilla [EduPress](https://github.com/GGEdu/EduPress). Se publica en <https://ggedu.github.io/edupress-autocorrect-app/> con `.github/workflows/docs.yml`, solo desde el repo original.
 
 | Ruta | Contenido |
 |---|---|
 | `src/index.md` | Portada |
-| `src/guia/` | Las páginas: empezar, formularios, funcionamiento, base y decisiones |
+| `src/guia/index.md` | Qué es y cómo funciona |
+| `src/guia/instalacion/` | Tutorial de instalación, paso a paso |
+| `src/guia/uso/` | Tutorial de uso, de la primera skill a las notas |
 | `src/.vitepress/config/` | Ruta base (`project.ts`), colores, logos y menú (`units.json`) |
-| `investigacion-stack-2026-12-02.md` | El estudio del stack. La página `guia/decisiones/investigacion` lo incluye tal cual |
 
 ## Construir
 
