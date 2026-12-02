@@ -1,0 +1,72 @@
+name: Publicar la documentación
+
+# Construye docs/ (VitePress con la plantilla EduPress) y lo publica en GitHub Pages.
+# Solo en el repo original: las copias de los docentes no tienen Pages activado y no
+# necesitan su propia web, así que ahí el trabajo se salta (no falla) sin configurar nada.
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "docs/**"
+      - ".github/workflows/docs.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# De dos publicaciones seguidas solo importa la última: aquí sí conviene cancelar la
+# anterior (en los workflows de corrección y guardado no, porque se perderían trabajos).
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: docs
+
+jobs:
+  construir:
+    if: github.repository == 'GGEdu/edupress-autocorrect-app'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: docs/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci --legacy-peer-deps
+
+      - name: Pruebas de la plantilla
+        run: npm test
+
+      - name: Construir el sitio
+        run: npm run build
+
+      - name: Sin Jekyll
+        run: touch docs/.nojekyll
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: docs/docs
+
+  publicar:
+    needs: construir
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.despliegue.outputs.page_url }}
+    steps:
+      - name: Publicar en GitHub Pages
+        id: despliegue
+        uses: actions/deploy-pages@v5

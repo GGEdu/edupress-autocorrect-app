@@ -5,3 +5,6 @@
 
 - [Puesta en marcha sin git](puesta-en-marcha-sin-git-2026-12-02.md) — el issue «Empieza aquí» guía secretos y corrección desde la web
 - [Concurrencia de Actions cancela pendientes](concurrencia-actions-cancela-pendientes.md) — no usar grupos de concurrencia para serializar; push con reintento desde la punta
+- [Entregas como ficheros](entregas-como-ficheros-2026-12-02.md) — prácticas en `practicas/<nombre>/entregas/` con corrección automática y `notas.csv`
+- [ZIP y desplegables](entregas-zip-y-desplegables-2026-12-02.md) — cautelas al leer ZIP y regeneración de skills y agente de formularios
+- [Documentación en Pages](documentacion-pages-2026-12-02.md) — VitePress con EduPress en `docs/`; `docs.yml` publica solo en el repo original

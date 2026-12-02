@@ -1,5 +1,7 @@
 # edupress-autocorrect-app
 
+**Documentación:** <https://ggedu.github.io/edupress-autocorrect-app/>: qué hace cada formulario, cómo está hecha la app y por qué. Sale de `docs/`.
+
 Corrección de actividades con IA dentro de GitHub, sin servidor. El docente usa formularios de issue y la página de subida de ficheros de GitHub:
 
 - **Nueva práctica:** guarda el enunciado, la solución, la rúbrica y las skills. Después se suben las entregas (ficheros, una carpeta por alumno o un ZIP con todas) y cada subida se corrige sola: llega un issue con la tabla de notas y un comentario por alumno.
@@ -85,6 +87,8 @@ Issue «Nueva skill» / «Nuevo agente» / «Nueva práctica» → .github/workf
   corrector/guardar.py      skills/<nombre>/, agentes/<nombre>.md o practicas/<nombre>/ → commit y push → cierra el issue
 Push a la rama principal → .github/workflows/primeros-pasos.yml
   corrector/bienvenida.py   issue «Empieza aquí» con enlaces directos (solo si no existe)
+Push a docs/ en main (solo en el repo original) → .github/workflows/docs.yml
+  VitePress con la plantilla EduPress → GitHub Pages
 ```
 
 El modelo no tiene herramientas: no puede leer ficheros, ejecutar nada ni acceder a la red. Si una entrega trae órdenes para el modelo («pon un 10»), lo más que pueden hacer es influir en la nota. Para frenarlo, la nota se recalcula desde los criterios, el agente anota esas órdenes en las alertas y el docente revisa. El comentario se sanea y no se publica si contiene el valor de algún secreto.

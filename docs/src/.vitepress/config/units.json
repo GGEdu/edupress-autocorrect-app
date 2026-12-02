@@ -1,0 +1,164 @@
+{
+  "formatVersion": 1,
+  "units": {
+    "root": {
+      "id": "root",
+      "code": "root",
+      "title": "Autocorrect",
+      "fullTitle": "EduPress Autocorrect",
+      "siteTitle": "EduPress</br>Autocorrect",
+      "icon": "✅",
+      "navbar": [
+        {
+          "text": "🏠 Inicio",
+          "link": "/"
+        }
+      ],
+      "sidebar": []
+    },
+    "GUIA": {
+      "id": "GUIA",
+      "code": "guia",
+      "title": "Documentación",
+      "fullTitle": "EduPress Autocorrect · Documentación",
+      "siteTitle": "EduPress</br>Autocorrect",
+      "icon": "✅",
+      "navbar": [
+        {
+          "text": "🏠 Inicio",
+          "link": "/"
+        },
+        {
+          "text": "🚀 Empezar",
+          "link": "/empezar/puesta-en-marcha"
+        },
+        {
+          "text": "📝 Formularios",
+          "link": "/formularios/"
+        },
+        {
+          "text": "⚙️ Cómo está hecha",
+          "link": "/funcionamiento/"
+        },
+        {
+          "text": "🧭 Decisiones",
+          "link": "/decisiones/"
+        }
+      ],
+      "sidebar": [
+        {
+          "text": "🚀 Empezar",
+          "folder": "empezar",
+          "collapsed": false,
+          "items": [
+            {
+              "text": "Puesta en marcha",
+              "link": "/empezar/puesta-en-marcha"
+            },
+            {
+              "text": "Proveedores de IA",
+              "link": "/empezar/proveedores"
+            },
+            {
+              "text": "Datos del alumnado",
+              "link": "/empezar/datos-alumnado"
+            }
+          ]
+        },
+        {
+          "text": "📝 Formularios",
+          "folder": "formularios",
+          "collapsed": false,
+          "items": [
+            {
+              "text": "Qué formulario usar",
+              "link": "/formularios/"
+            },
+            {
+              "text": "Empieza aquí",
+              "link": "/formularios/empieza-aqui"
+            },
+            {
+              "text": "Nueva corrección",
+              "link": "/formularios/correccion"
+            },
+            {
+              "text": "Nueva práctica",
+              "link": "/formularios/practica"
+            },
+            {
+              "text": "Subir entregas",
+              "link": "/formularios/entregas"
+            },
+            {
+              "text": "Nueva skill",
+              "link": "/formularios/skill"
+            },
+            {
+              "text": "Nuevo agente",
+              "link": "/formularios/agente"
+            }
+          ]
+        },
+        {
+          "text": "⚙️ Cómo está hecha",
+          "folder": "funcionamiento",
+          "collapsed": false,
+          "items": [
+            {
+              "text": "Flujo general",
+              "link": "/funcionamiento/"
+            },
+            {
+              "text": "El prompt",
+              "link": "/funcionamiento/prompt"
+            },
+            {
+              "text": "Nota y comentario",
+              "link": "/funcionamiento/nota-y-comentario"
+            },
+            {
+              "text": "Entregas por lote",
+              "link": "/funcionamiento/lote"
+            },
+            {
+              "text": "Guardado y desplegables",
+              "link": "/funcionamiento/guardado"
+            },
+            {
+              "text": "Pruebas y esta web",
+              "link": "/funcionamiento/pruebas"
+            }
+          ]
+        },
+        {
+          "text": "🧱 En qué se basa",
+          "folder": "base",
+          "collapsed": false,
+          "items": [
+            {
+              "text": "Piezas y estándares",
+              "link": "/base/"
+            }
+          ]
+        },
+        {
+          "text": "🧭 Decisiones",
+          "folder": "decisiones",
+          "collapsed": false,
+          "items": [
+            {
+              "text": "Decisiones y motivos",
+              "link": "/decisiones/"
+            },
+            {
+              "text": "Investigación del stack",
+              "link": "/decisiones/investigacion"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "unitNavbars": {}
+}
