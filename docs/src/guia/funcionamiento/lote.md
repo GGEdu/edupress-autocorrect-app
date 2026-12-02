@@ -35,12 +35,12 @@ Solo corre en la rama principal, salvo cuando se lanza a mano.
 
 ## Agrupar por alumno
 
-`entregas.py` convierte cada elemento en una o varias entregas según la [regla del ZIP](../formularios/entregas#la-regla-del-zip), y después junta las del mismo alumno (`A07.php` y `A07.pdf`).
+`entregas.py` convierte cada elemento (un fichero, una carpeta o un ZIP) en la entrega de un alumno, según la [regla del ZIP](../formularios/entregas#la-regla-del-zip), y después junta las del mismo alumno (`A07.php` y `A07.pdf`).
 
 Lo que sube un alumno no es de fiar, así que la lectura tiene topes y cautelas:
 
 - **Los ZIP se leen en memoria.** Nada de lo que traen se escribe en disco. Las rutas absolutas y las que contienen `..` se ignoran.
-- **Un tope común por subida:** 200 MB descomprimidos y 3.000 ficheros, sumando los ZIP anidados y las carpetas. Si se supera, esa práctica no se corrige y se avisa.
+- **Un tope común por subida:** 200 MB descomprimidos y 3.000 ficheros, sumando todos los ficheros, carpetas y ZIP de la subida. Si se supera, esa práctica no se corrige y se avisa.
 - **Enlaces simbólicos ignorados**, tanto en el repo como dentro de los ZIP.
 - **Un ZIP dañado o protegido** da error solo a su alumno.
 - **Texto recortado** a 60.000 caracteres por entrega, con aviso. Al unir dos entregas del mismo alumno, el total se recorta sin aviso.

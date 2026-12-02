@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Al crear el issue, un workflow guarda la práctica en `practicas/<nombre>/` y te responde con un **enlace para subir las entregas**. Ahí podrás arrastrar los ficheros de cada alumno, una carpeta o un ZIP por alumno, o un ZIP con todas (una carpeta por alumno dentro): cada subida se corrige sola y el resultado llega en un issue nuevo.
+        Al crear el issue, un workflow guarda la práctica en `practicas/<nombre>/` y te responde con un **enlace para subir las entregas**. Ahí podrás arrastrar los ficheros de cada alumno, una carpeta o un ZIP por alumno (un ZIP es siempre de un solo alumno): cada subida se corrige sola y el resultado llega en un issue nuevo.
 
         Si la práctica ya existe, se reemplazan el enunciado, la solución, la rúbrica, las skills y el agente; las entregas no se tocan.
   - type: input

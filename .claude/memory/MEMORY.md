@@ -8,3 +8,4 @@
 - [Entregas como ficheros](entregas-como-ficheros-2026-12-02.md) — prácticas en `practicas/<nombre>/entregas/` con corrección automática y `notas.csv`
 - [ZIP y desplegables](entregas-zip-y-desplegables-2026-12-02.md) — cautelas al leer ZIP y regeneración de skills y agente de formularios
 - [Documentación en Pages](documentacion-pages-2026-12-02.md) — VitePress con EduPress en `docs/`; `docs.yml` publica solo en el repo original
+- [Un ZIP, un alumno](zip-un-alumno-2026-12-02.md) — el ZIP es siempre de un solo alumno y se llama como el ZIP; descartados los ZIP de lote

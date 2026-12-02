@@ -4,7 +4,7 @@
 
 Corrección de actividades con IA dentro de GitHub, sin servidor. El docente usa formularios de issue y la página de subida de ficheros de GitHub:
 
-- **Nueva práctica:** guarda el enunciado, la solución, la rúbrica y las skills. Después se suben las entregas (ficheros, una carpeta por alumno o un ZIP con todas) y cada subida se corrige sola: llega un issue con la tabla de notas y un comentario por alumno.
+- **Nueva práctica:** guarda el enunciado, la solución, la rúbrica y las skills. Después se suben las entregas (un fichero, una carpeta o un ZIP por alumno) y cada subida se corrige sola: llega un issue con la tabla de notas y un comentario por alumno.
 - **Nueva corrección:** para una entrega suelta. Se pega el enunciado, la solución, la rúbrica y la entrega, y la nota por criterio llega como comentario.
 
 En los formularios, las skills y el agente se eligen en desplegables que se actualizan solos.
@@ -46,8 +46,7 @@ Los catálogos cambian a menudo: comprueba el nombre exacto del modelo en la lis
 2. En esa página arrastra las entregas y pulsa **Commit changes**:
    - un fichero por alumno, con su seudónimo como nombre (`A07.php`, `A08.pdf`);
    - una carpeta por alumno (`A07/`) si la entrega tiene varios ficheros;
-   - un ZIP por alumno (`A07.zip`), con sus ficheros sueltos o dentro de una carpeta;
-   - un ZIP con varias entregas, con una carpeta o un ZIP por alumno dentro (como la descarga de Moodle). Para que cuente como varias, tiene que haber al menos dos carpetas o ZIP; si no, el ZIP entero es la entrega de un solo alumno.
+   - un ZIP por alumno (`A07.zip`) con su práctica completa, tenga las carpetas que tenga (un proyecto Laravel entero, por ejemplo). Un ZIP es siempre de un solo alumno y se llama como el ZIP, no como la carpeta de dentro. Para corregir a varios, sube un ZIP por alumno.
 3. En unos minutos aparece un issue «Corrección: <práctica>» con la tabla de notas y un comentario por alumno. Las notas en CSV (separado por `;`, con coma decimal, para Excel) están en el artefacto «notas» del registro de la ejecución.
 
 Se lee el texto de código, Markdown, texto plano, PDF con texto, Word (`.docx`) y OpenDocument (`.odt`). Las imágenes y los PDF escaneados no se leen. GitHub admite hasta 25 MB por fichero en la página de subida. Si subes dos cosas con el mismo nombre de alumno (`A07.php` y `A07.pdf`), se corrigen juntas como una entrega. Si vuelves a subir un fichero, se vuelve a corregir. Un ZIP dañado o protegido solo da error a su alumno. Para volver a corregir una práctica entera: *Actions → Corregir entregas subidas → Run workflow*. También puedes subir el enunciado, la solución o la rúbrica como PDF o Word (`enunciado.pdf`, `rubrica.docx`) a la carpeta de la práctica. Por defecto se corrigen 4 entregas a la vez; la variable `IA_PARALELO` lo cambia.

@@ -109,9 +109,9 @@ Para escribir en el repo, el workflow exige permiso de escritura real, consultad
 
 **Elegido**, en la revisión de código de la corrección por lote:
 
-- Regla del ZIP: con dos o más carpetas o ZIP dentro, cada uno es un alumno; si no, el ZIP entero es un alumno.
+- Regla del ZIP: un ZIP es la entrega completa de un solo alumno (ver [Un ZIP, un alumno](#un-zip-un-alumno)).
 - Un ZIP dañado da error solo a su alumno.
-- Un tope común de 200 MB y 3.000 ficheros por subida, ZIP anidados y carpetas incluidos.
+- Un tope común de 200 MB y 3.000 ficheros por subida, sumando todos sus ficheros, carpetas y ZIP.
 - Enlaces simbólicos ignorados.
 - `pdftotext` sin el entorno del runner y con `prlimit`.
 - `notas.csv` con BOM y sin fórmulas.
@@ -123,7 +123,17 @@ Para escribir en el repo, el workflow exige permiso de escritura real, consultad
 - El BOM hace que Excel en español lea bien las tildes. El apóstrofo delante de `=`, `+`, `-` o `@` evita que Excel ejecute la celda como fórmula.
 - Un fallo raro de un alumno no tumba a los demás.
 
-La regla del ZIP tiene un caso incómodo: un ZIP de un solo alumno con dos o más carpetas en la raíz de su proyecto se toma como varias entregas. Ver [Subir entregas](../formularios/entregas#la-regla-del-zip).
+## Un ZIP, un alumno
+
+**Elegido:** un ZIP subido a `entregas/` es siempre la práctica completa de un solo alumno, tenga dentro las carpetas que tenga, y el alumno se llama como el ZIP. Para corregir a varios, el docente sube un ZIP por alumno. Lo decidió el propietario del proyecto: cada ZIP que se sube es de un único alumno, y el docente repite la subida las veces que haga falta.
+
+**Por qué:** la primera regla tomaba un ZIP con dos o más carpetas o ZIP dentro como un lote, un alumno por carpeta. Partía en trozos el proyecto de un solo alumno con varias carpetas en la raíz: `src/` y `docs/`, o `app/`, `routes/` y `artisan` en Laravel, que en DWES es el caso normal. Además, si todo iba dentro de una carpeta, el alumno se llamaba como ella, y esa carpeta suele llevar el nombre real del alumno o el del proyecto en lugar del seudónimo que el docente pone al ZIP.
+
+**Descartado:**
+
+- tratar como lote solo los ZIP con un nombre reservado (`lote*.zip`);
+- adivinar el lote por si los nombres de dentro parecen seudónimos (`A07`, `AL12`), que impone un formato y confunde carpetas como `v1/` o `p2/`;
+- tratar como lote solo el ZIP que trae ZIP dentro, que deja fuera la descarga de Moodle con una carpeta por alumno.
 
 ## Sin grupos de concurrencia
 

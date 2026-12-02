@@ -1,16 +1,16 @@
 """Entregas que sube el docente a practicas/<práctica>/entregas/, agrupadas por alumno.
 
-En entregas/:
-    A07.php                 un fichero = un alumno (A07)
-    A08/                    una carpeta = un alumno (A08), con todos sus ficheros
-    A09.zip, lote.zip       un ZIP, con esta regla:
-        - si dentro hay dos o más carpetas o ZIP, cada uno es un alumno (como en entregas/),
-          y cada fichero suelto junto a ellos también;
-        - si no, el ZIP entero es la entrega de un alumno: se llama como la carpeta
-          raíz si todo va dentro de una (A09/...), o como el ZIP (A09.zip).
+En entregas/ cada elemento es la entrega de un alumno, que se llama como el elemento sin la extensión:
+    A07.php     un fichero (A07)
+    A08/        una carpeta (A08), con todos sus ficheros
+    A09.zip     un ZIP (A09): la práctica completa de un solo alumno, tenga dentro las carpetas
+                que tenga (src/ y docs/, o app/, routes/ y artisan). Nunca se reparte entre
+                varios alumnos: para corregir a varios se sube un ZIP por alumno. Las carpetas que
+                lo envuelven todo (A09/…, garcia_p3/…) se quitan de las rutas y no dan nombre al
+                alumno. Los ZIP que hay dentro no se abren.
 
 Los ZIP se leen en memoria: nada de lo que traen se escribe en disco. Los topes de
-tamaño y de número de ficheros son comunes a toda la subida, ZIP anidados incluidos.
+tamaño y de número de ficheros son comunes a toda la subida.
 Los enlaces simbólicos se ignoran. Un ZIP dañado da un error solo para su alumno.
 """
 
@@ -48,7 +48,7 @@ class Entrega:
 
 
 class Presupuesto:
-    """Bytes y ficheros que quedan para toda una subida (se comparte entre ZIP anidados)."""
+    """Bytes y ficheros que quedan para toda una subida (se comparte entre sus elementos)."""
 
     def __init__(self, bytes_max: int = MAX_BYTES, ficheros_max: int = MAX_FICHEROS):
         self.bytes, self.ficheros = bytes_max, ficheros_max
@@ -109,38 +109,11 @@ def _leer_zip(datos: bytes, origen: str, presupuesto: Presupuesto) -> list[tuple
         raise EntregaInvalida(f"{origen} no es un ZIP válido o está protegido ({type(error).__name__})") from None
 
 
-def _sin_envoltorio(entradas: list[tuple[str, bytes]], nombre: str) -> tuple[list[tuple[str, bytes]], str]:
-    """Quita las carpetas raíz que lo envuelven todo (A07/…, DAW1/…) y devuelve el nombre más interno."""
+def _sin_envoltorio(entradas: list[tuple[str, bytes]]) -> list[tuple[str, bytes]]:
+    """Quita de las rutas las carpetas raíz que lo envuelven todo (A09/…, garcia_p3/src/…)."""
     while entradas and all("/" in ruta for ruta, _ in entradas) and len({r.split("/")[0] for r, _ in entradas}) == 1:
-        nombre = entradas[0][0].split("/")[0]
         entradas = [(ruta.split("/", 1)[1], datos) for ruta, datos in entradas]
-    return entradas, nombre
-
-
-def _desde_zip(datos: bytes, nombre_zip: str, presupuesto: Presupuesto) -> list[tuple[str, list[tuple[str, bytes]], str]]:
-    """[(alumno, ficheros, error)] de un ZIP, con la regla del docstring."""
-    entradas, nombre = _sin_envoltorio(_leer_zip(datos, nombre_zip, presupuesto), _alumno(nombre_zip))
-    contenedores = ({r.split("/")[0] for r, _ in entradas if "/" in r}
-                    | {r for r, _ in entradas if "/" not in r and r.lower().endswith(".zip")})
-    if len(contenedores) < 2:
-        return [(nombre, entradas, "")]
-    grupos: dict[str, list[tuple[str, bytes]]] = defaultdict(list)
-    errores: dict[str, str] = {}
-    for ruta, contenido in entradas:
-        if "/" in ruta:
-            grupos[ruta.split("/")[0]].append((ruta, contenido))
-        elif ruta.lower().endswith(".zip"):  # un ZIP por alumno dentro del ZIP
-            try:
-                interiores, _ = _sin_envoltorio(_leer_zip(contenido, f"{nombre_zip}/{ruta}", presupuesto), "")
-                grupos[_alumno(ruta)] += [(f"{ruta}/{r}", d) for r, d in interiores]
-            except PresupuestoAgotado:
-                raise
-            except EntregaInvalida as error:
-                errores[_alumno(ruta)] = str(error)
-        else:
-            grupos[_alumno(ruta)].append((ruta, contenido))
-    alumnos = sorted(set(grupos) | set(errores))
-    return [(a, grupos.get(a, []), errores.get(a, "")) for a in alumnos]
+    return entradas
 
 
 def _de_carpeta(carpeta: Path, presupuesto: Presupuesto) -> list[tuple[str, bytes]]:
@@ -170,29 +143,29 @@ def _texto(ficheros_alumno: list[tuple[str, bytes]]) -> str:
 
 
 def expandir(carpeta_entregas: Path, clave: str, presupuesto: Presupuesto | None = None) -> list[Entrega]:
-    """Las entregas que salen de un elemento de entregas/. Los errores van en Entrega.error."""
+    """La entrega del alumno de un elemento de entregas/ ([] si ya no existe). Los errores van en Entrega.error."""
     presupuesto = presupuesto or Presupuesto()
     ruta = carpeta_entregas / clave
     if ruta.is_symlink() or not ruta.exists():  # enlace simbólico, o borrado en el mismo push
         return []
+    contenido: list[tuple[str, bytes]] = []
+    error = ""
     if ruta.is_dir():
-        grupos = [(clave, _de_carpeta(ruta, presupuesto), "")]
-    elif ruta.suffix.lower() == ".zip":
-        presupuesto.gastar(ruta.stat().st_size, clave)
-        try:
-            grupos = _desde_zip(ruta.read_bytes(), clave, presupuesto)
-        except PresupuestoAgotado:
-            raise
-        except EntregaInvalida as error:
-            grupos = [(_alumno(clave), [], str(error))]
+        alumno, contenido = clave, _de_carpeta(ruta, presupuesto)
     else:
+        alumno = _alumno(clave)
         presupuesto.gastar(ruta.stat().st_size, clave)
-        grupos = [(_alumno(clave), [(clave, ruta.read_bytes())], "")]
-    return [
-        Entrega(alumno, _texto(contenido) if contenido else "", tuple(r for r, _ in sorted(contenido)),
-                error or ("" if contenido else "La entrega está vacía."))
-        for alumno, contenido, error in grupos
-    ]
+        if ruta.suffix.lower() == ".zip":
+            try:
+                contenido = _sin_envoltorio(_leer_zip(ruta.read_bytes(), clave, presupuesto))
+            except PresupuestoAgotado:
+                raise
+            except EntregaInvalida as fallo:
+                error = str(fallo)
+        else:
+            contenido = [(clave, ruta.read_bytes())]
+    return [Entrega(alumno, _texto(contenido) if contenido else "", tuple(r for r, _ in sorted(contenido)),
+                    error or ("" if contenido else "La entrega está vacía."))]
 
 
 def unir(lista: list[Entrega]) -> list[Entrega]:

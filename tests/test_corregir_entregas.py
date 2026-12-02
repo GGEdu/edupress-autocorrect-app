@@ -24,7 +24,8 @@ def repo_con_practica(tmp: str, *, con_rubrica: bool = True) -> Path:
         (p / f"{base}.md").write_text((ejemplo / f"{base}.md").read_text(encoding="utf-8"), encoding="utf-8")
     (p / "skills.txt").write_text("revisar-php", encoding="utf-8")
     (p / "entregas" / "A07.php").write_text("<?php // A07", encoding="utf-8")
-    (p / "entregas" / "lote.zip").write_bytes(zip_de({"A08/main.php": b"<?php // A08", "A09/main.php": b"<?php // A09"}))
+    (p / "entregas" / "A08.zip").write_bytes(zip_de({"A08/main.php": b"<?php // A08"}))
+    (p / "entregas" / "A09.zip").write_bytes(zip_de({"src/main.php": b"<?php // A09", "docs/leeme.md": b"# A09"}))
     return raiz
 
 
@@ -43,7 +44,7 @@ class Lote(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as salida:
             raiz = repo_con_practica(tmp)
             errores = corregir_entregas.corregir_practicas(
-                {"primos": ["A07.php", "lote.zip"]}, Path(salida), CONFIG, raiz=raiz,
+                {"primos": ["A07.php", "A08.zip", "A09.zip"]}, Path(salida), CONFIG, raiz=raiz,
                 pedir=pedir_falso(llamadas), paralelo=2, registro="https://registro", entorno={})
             d = Path(salida) / "primos"
             titulo = (d / "titulo.txt").read_text(encoding="utf-8")
@@ -146,7 +147,7 @@ class RutasCambiadas(unittest.TestCase):
             self.assertEqual(corregir_entregas.rutas_cambiadas(antes, despues, raiz),
                              ["practicas/primos/entregas/A10 García.php"])
             todas = corregir_entregas.rutas_cambiadas("0" * 40, despues, raiz)
-            self.assertIn("practicas/primos/entregas/lote.zip", todas)
+            self.assertIn("practicas/primos/entregas/A09.zip", todas)
             perdido = corregir_entregas.rutas_cambiadas("1234567", despues, raiz)  # force-push
             self.assertEqual(perdido, ["practicas/primos/entregas/A10 García.php"])
 

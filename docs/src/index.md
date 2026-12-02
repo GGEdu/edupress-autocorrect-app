@@ -23,7 +23,7 @@ features:
     link: /guia/formularios/
   - icon: 📦
     title: Entregas como ficheros
-    details: "Ficheros, carpetas, PDF, Word, OpenDocument o un ZIP con todas. Cada subida se corrige sola: llega un issue con la tabla de notas, y notas.csv queda como artefacto."
+    details: "Ficheros, carpetas, PDF, Word, OpenDocument o un ZIP por alumno. Cada subida se corrige sola: llega un issue con la tabla de notas, y notas.csv queda como artefacto."
     link: /guia/formularios/entregas
   - icon: ⚙️
     title: GitHub Actions como servidor

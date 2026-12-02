@@ -22,19 +22,17 @@ Arrastra las entregas a la página de subida y pulsa **Commit changes**. GitHub 
 |---|---|---|
 | Un fichero por alumno | `A07.php`, `A08.pdf` | El nombre sin la extensión: `A07` |
 | Una carpeta por alumno, si la entrega tiene varios ficheros | `A08/index.php`, `A08/memoria.pdf` | La carpeta: `A08` |
-| Un ZIP por alumno, con los ficheros sueltos o dentro de una carpeta | `A09.zip` | El ZIP o su carpeta raíz: `A09` |
-| Un ZIP con varias entregas, una carpeta o un ZIP por alumno dentro (como la descarga de Moodle) | `lote.zip` | Cada carpeta o ZIP de dentro |
+| Un ZIP por alumno, con su práctica completa | `A09.zip` | El nombre del ZIP: `A09` |
 
-El nombre del fichero o de la carpeta es lo que aparece como alumno. Usa seudónimos: los ZIP de Moodle traen el nombre del alumno y hay que renombrarlos.
+El nombre del fichero, de la carpeta o del ZIP es lo que aparece como alumno. Usa seudónimos: las descargas de Moodle traen el nombre del alumno y hay que renombrarlas.
 
 ## La regla del ZIP
 
-Dentro de un ZIP:
+Un ZIP es la práctica completa de **un solo alumno**, tenga dentro las carpetas que tenga: `src/` y `docs/`, o un proyecto Laravel con `app/`, `routes/` y `artisan`. Nunca se reparte entre varios alumnos. Para corregir a varios, sube un ZIP por alumno, todos en la misma subida o en varias.
 
-- **Si hay dos o más carpetas o ZIP**, cada uno es un alumno, y cada fichero suelto que haya junto a ellos también.
-- **Si no**, el ZIP entero es la entrega de un solo alumno. Se llama como la carpeta raíz si todo va dentro de una (`A09/…`), o como el ZIP (`A09.zip`).
-
-Las carpetas que envuelven todo el contenido se quitan antes de aplicar la regla. Un `lote.zip` que solo contiene `DAW1/` con las carpetas de los alumnos dentro se lee igual que si las carpetas estuvieran en la raíz.
+- **El alumno se llama como el ZIP.** `A09.zip` es `A09`. Si el alumno lo metió todo en una carpeta con su nombre o el del proyecto (`garcia_p3/`), esa carpeta no cuenta: vale el nombre que le das al ZIP.
+- **Las carpetas que lo envuelven todo se quitan de las rutas.** En `A09.zip` con `A09/src/index.php`, el fichero se lee como `src/index.php`.
+- **Los ZIP que hay dentro no se abren.** Cuentan como un fichero que no se lee: sube el ZIP del alumno tal cual, sin meterlo en otro.
 
 ```
 entregas/
@@ -42,21 +40,15 @@ entregas/
 ├── A08/                 → A08, con todos sus ficheros
 │   ├── index.php
 │   └── memoria.pdf
-├── A09.zip              → A09: dentro solo hay una carpeta, es un alumno
-└── lote.zip             → un alumno por cada carpeta o ZIP de dentro
-    └── DAW1/            (envoltorio: se quita)
-        ├── A10/         → A10
-        ├── A11/         → A11
-        └── A12.zip      → A12
+├── A09.zip              → A09, con todo lo de dentro
+│   └── A09/             (envoltorio: se quita de las rutas)
+│       ├── src/
+│       └── docs/
+└── A10.zip              → A10, aunque dentro todo vaya en garcia_p3/
 ```
 
-Para que un ZIP cuente como varias entregas tiene que haber al menos dos carpetas o ZIP dentro.
-
-::: warning Proyectos con varias carpetas
-La regla mira la raíz del ZIP, quitados los envoltorios. Un ZIP de un solo alumno cuyo proyecto tiene dos o más carpetas en la raíz (`src/` y `docs/`, o un proyecto Laravel con `app/`, `routes/`…) se toma como varias entregas, una por carpeta. Para esas entregas:
-
-- sube la carpeta del alumno (`A09/`) en lugar del ZIP, o
-- mete los ZIP de los alumnos dentro de un ZIP de lote: cada ZIP de dentro es un alumno, tenga la estructura que tenga.
+::: warning Descargas con varios alumnos
+Un ZIP con las entregas de varios alumnos, como la descarga de Moodle, se corrige como si fuera de uno solo, con todo junto. Descomprímelo y sube una carpeta o un ZIP por alumno, con su seudónimo como nombre.
 :::
 
 ## Qué se lee
@@ -75,7 +67,7 @@ Cada fichero va al modelo con su ruta como encabezado. El texto de una entrega s
 - **Mismo alumno en dos sitios:** `A07.php` y `A07.pdf`, o `A07/` y `A07.zip`, se corrigen juntos como una sola entrega.
 - **Volver a subir un fichero:** se vuelve a corregir. Solo se corrige lo que entra nuevo o cambia en cada push.
 - **ZIP dañado o protegido con contraseña:** da error solo a su alumno. Los demás se corrigen.
-- **Topes por subida:** 200 MB descomprimidos y 3.000 ficheros, sumando los ZIP de dentro de otros ZIP.
+- **Topes por subida:** 200 MB descomprimidos y 3.000 ficheros, sumando todos los ficheros, carpetas y ZIP de la subida.
 - **Se ignoran:** enlaces simbólicos y basura del sistema (`.DS_Store`, `__MACOSX`, `Thumbs.db`, `desktop.ini`, ficheros `._*`).
 - **Práctica incompleta:** si falta el enunciado, la solución o la rúbrica, esa práctica no se corrige y se abre un issue «Fallo al corregir entregas». Las demás prácticas del mismo push sí se corrigen.
 

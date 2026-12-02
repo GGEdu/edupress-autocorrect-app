@@ -22,12 +22,12 @@ class Claves(unittest.TestCase):
             "practicas/p1/entregas/A07.php",
             "practicas/p1/entregas/A08/index.php",
             "practicas/p1/entregas/A08/estilo.css",
-            "practicas/p2/entregas/lote.zip",
+            "practicas/p2/entregas/A09.zip",
             "practicas/p1/entregas/.gitkeep",
             "practicas/p1/enunciado.md",
             "skills/x/SKILL.md",
         ])
-        self.assertEqual(claves, {"p1": ["A07.php", "A08"], "p2": ["lote.zip"]})
+        self.assertEqual(claves, {"p1": ["A07.php", "A08"], "p2": ["A09.zip"]})
 
 
 class Expandir(unittest.TestCase):
@@ -45,52 +45,70 @@ class Expandir(unittest.TestCase):
         self.assertIn("Memoria", e.texto)
         self.assertIn("[Fichero binario", e.texto)
 
-    def test_zip_con_carpeta_raiz_ficheros_carpetas_y_zip_por_alumno(self):
-        lote = zip_de({
+    def test_zip_es_un_alumno_aunque_su_proyecto_tenga_varias_carpetas(self):
+        casos = {
+            "A09.zip": ({"A09/src/index.php": b"<?php", "A09/docs/memoria.md": b"# Memoria"},
+                        ("docs/memoria.md", "src/index.php")),
+            "A10.zip": ({"index.php": b"i", "css/estilo.css": b"c", "js/app.js": b"j"},
+                        ("css/estilo.css", "index.php", "js/app.js")),
+            "A11.zip": ({"laravel/app/Models/User.php": b"u", "laravel/routes/web.php": b"w", "laravel/artisan": b"a"},
+                        ("app/Models/User.php", "artisan", "routes/web.php")),
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            raiz = carpeta(tmp, {nombre: zip_de(contenido) for nombre, (contenido, _) in casos.items()})
+            for nombre, (_, esperados) in casos.items():
+                with self.subTest(nombre):
+                    [e] = entregas.expandir(raiz, nombre)
+                    self.assertEqual((e.alumno, e.ficheros, e.error), (nombre.removesuffix(".zip"), esperados, ""))
+
+    def test_zip_con_carpetas_y_zip_de_otros_no_se_reparte(self):
+        contenido = zip_de({
             "DAW1/A01.php": b"uno",
             "DAW1/A02/index.php": b"dos",
             "DAW1/A03.zip": zip_de({"main.php": b"tres"}),
             "DAW1/__MACOSX/._A01.php": b"basura",
         })
         with tempfile.TemporaryDirectory() as tmp:
-            resultado = entregas.expandir(carpeta(tmp, {"lote.zip": lote}), "lote.zip")
-        self.assertEqual([e.alumno for e in resultado], ["A01", "A02", "A03"])
-        self.assertIn("tres", resultado[2].texto)
-        self.assertEqual(resultado[2].ficheros, ("A03.zip/main.php",))
+            [e] = entregas.expandir(carpeta(tmp, {"A04.zip": contenido}), "A04.zip")
+        self.assertEqual((e.alumno, e.ficheros), ("A04", ("A01.php", "A02/index.php", "A03.zip")))
+        self.assertIn("### Fichero: A03.zip\n\n[Fichero binario", e.texto)  # el ZIP de dentro no se abre
 
     def test_zip_ignora_rutas_peligrosas(self):
-        lote = zip_de({"../../fuera.php": b"malo", "/abs.php": b"malo", "A01.php": b"bueno"})
+        contenido = zip_de({"../../fuera.php": b"malo", "/abs.php": b"malo", "A01.php": b"bueno"})
         with tempfile.TemporaryDirectory() as tmp:
-            [e] = entregas.expandir(carpeta(tmp, {"A01.zip": lote}), "A01.zip")
+            [e] = entregas.expandir(carpeta(tmp, {"A01.zip": contenido}), "A01.zip")
         self.assertEqual((e.alumno, e.ficheros), ("A01", ("A01.php",)))
 
-    def test_zip_de_un_alumno_con_su_carpeta_es_un_alumno(self):
+    def test_el_alumno_se_llama_como_el_zip_y_no_como_su_carpeta(self):
         with tempfile.TemporaryDirectory() as tmp:
-            raiz = carpeta(tmp, {"lote.zip": zip_de({"A07/main.php": b"m", "A07/util.php": b"u"}),
-                                 "A08.zip": zip_de({"main.php": b"m", "util.php": b"u"})})
-            [a07] = entregas.expandir(raiz, "lote.zip")
-            [a08] = entregas.expandir(raiz, "A08.zip")
-        self.assertEqual((a07.alumno, a07.ficheros), ("A07", ("main.php", "util.php")))
-        self.assertEqual((a08.alumno, a08.ficheros), ("A08", ("main.php", "util.php")))
+            raiz = carpeta(tmp, {"A12.zip": zip_de({"garcia_p3/main.php": b"m", "garcia_p3/util.php": b"u"}),
+                                 "A13.zip": zip_de({"main.php": b"m", "util.php": b"u"})})
+            [a12] = entregas.expandir(raiz, "A12.zip")
+            [a13] = entregas.expandir(raiz, "A13.zip")
+        self.assertEqual((a12.alumno, a12.ficheros), ("A12", ("main.php", "util.php")))
+        self.assertNotIn("garcia", a12.texto)
+        self.assertEqual((a13.alumno, a13.ficheros), ("A13", ("main.php", "util.php")))
 
     def test_zip_roto_da_error_solo_a_su_alumno(self):
-        lote = zip_de({"A01.zip": b"roto", "A02/main.php": b"ok"})
         with tempfile.TemporaryDirectory() as tmp:
-            raiz = carpeta(tmp, {"lote.zip": lote, "A09.zip": b"no es zip"})
-            a01, a02 = entregas.expandir(raiz, "lote.zip")
+            raiz = carpeta(tmp, {"A09.zip": b"no es zip", "A10.zip": zip_de({"main.php": b"ok"})})
             [a09] = entregas.expandir(raiz, "A09.zip")
-        self.assertIn("no es un ZIP válido", a01.error)
-        self.assertEqual((a02.alumno, a02.error), ("A02", ""))
+            [a10] = entregas.expandir(raiz, "A10.zip")
+        self.assertEqual(a09.alumno, "A09")
         self.assertIn("no es un ZIP válido", a09.error)
+        self.assertEqual((a10.alumno, a10.ficheros, a10.error), ("A10", ("main.php",), ""))
 
-    def test_el_tope_es_comun_a_los_zip_anidados(self):
-        interior = zip_de({"x.php": b"x" * 60})
-        lote = zip_de({"A01.zip": interior, "A02.zip": interior})
+    def test_el_tope_es_comun_a_toda_la_subida(self):
+        zip_alumno = zip_de({"x.php": b"x" * 60})
         with tempfile.TemporaryDirectory() as tmp:
-            raiz = carpeta(tmp, {"lote.zip": lote})
-            entregas.expandir(raiz, "lote.zip", entregas.Presupuesto(bytes_max=10_000))
+            raiz = carpeta(tmp, {"A01.zip": zip_alumno, "A02.zip": zip_alumno})
+            holgado = entregas.Presupuesto(bytes_max=10_000)
+            for clave in ("A01.zip", "A02.zip"):
+                entregas.expandir(raiz, clave, holgado)
+            justo = entregas.Presupuesto(bytes_max=2 * len(zip_alumno) + 60)  # cabe A01 entero, pero no A02
+            entregas.expandir(raiz, "A01.zip", justo)
             with self.assertRaises(entregas.PresupuestoAgotado):
-                entregas.expandir(raiz, "lote.zip", entregas.Presupuesto(bytes_max=len(lote) + 300))
+                entregas.expandir(raiz, "A02.zip", justo)
 
     def test_enlaces_simbolicos_se_ignoran(self):
         with tempfile.TemporaryDirectory() as tmp:
