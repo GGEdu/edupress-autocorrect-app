@@ -16,18 +16,36 @@ body:
       placeholder: A07
     validations:
       required: true
-  - type: input
+  # <generado:skills-practica>
+  - type: dropdown
     id: skills
     attributes:
       label: Skills de la práctica
-      description: Nombres de las carpetas de `skills/`, separados por comas. La rúbrica se aplica siempre; déjalo vacío si no hace falta más.
-      placeholder: revisar-php
-  - type: input
+      description: |
+        Cómo se corrige este tipo de práctica. Las del agente (`corregir-con-rubrica`) se aplican siempre; elige aquí las demás.
+        - `montaje-pc`: Comprueba si la lista de componentes de un PC que propone el alumno es compatible y adecuada al uso que pide el enunciado. Úsala en práctic…
+        - `revisar-php`: Revisa un programa PHP del alumno razonando qué hace con los casos del enunciado. Úsala en prácticas de programación en PHP.
+      multiple: true
+      options:
+        - "montaje-pc"
+        - "revisar-php"
+    validations:
+      required: false
+  # </generado:skills-practica>
+  # <generado:agente>
+  - type: dropdown
     id: agente
     attributes:
       label: Agente
-      description: Nombre de un fichero de `agentes/` sin el «.md». Vacío = corrector.
-      placeholder: corrector
+      description: |
+        Quién corrige. Si no sabes cuál, deja `corrector`.
+        - `corrector`: Corrige la entrega de un alumno comparándola con la solución de referencia y aplicando la rúbrica del docente, criterio a criterio.
+      options:
+        - "corrector"
+      default: 0
+    validations:
+      required: false
+  # </generado:agente>
   - type: textarea
     id: enunciado
     attributes:

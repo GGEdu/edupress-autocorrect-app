@@ -63,8 +63,12 @@ def leer_frontmatter(texto: str) -> tuple[dict[str, str], str]:
     if fin == -1:
         return {}, texto.strip()
     campos: dict[str, str] = {}
-    ultima = None
+    ultima, en_bloque = None, False
     for linea in texto[4:fin].split("\n"):
+        if en_bloque and (linea.startswith((" ", "\t")) or not linea.strip()):
+            campos[ultima] = (campos[ultima] + " " + linea.strip()).strip()
+            continue
+        en_bloque = False
         if linea.lstrip().startswith("#") or not linea.strip():
             continue
         if linea.lstrip().startswith("- ") and ultima:
@@ -72,14 +76,20 @@ def leer_frontmatter(texto: str) -> tuple[dict[str, str], str]:
             continue
         clave, _, valor = linea.partition(":")
         ultima = clave.strip()
-        campos[ultima] = _valor(valor)
+        if valor.strip() in ("|", ">", "|-", ">-", "|+", ">+"):  # escalar de bloque: sigue en las líneas sangradas
+            campos[ultima], en_bloque = "", True
+        else:
+            campos[ultima] = _valor(valor)
     return campos, texto[fin + 4:].lstrip("-").strip()
 
 
 def disponibles(raiz: Path, tipo: str) -> list[str]:
+    """Nombres válidos (minúsculas, números y guiones). Lo demás (README.md, «Mi Skill») no cuenta."""
     if tipo == "agente":
-        return sorted(p.stem for p in (raiz / "agentes").glob("*.md"))
-    return sorted(p.parent.name for p in (raiz / "skills").glob("*/SKILL.md"))
+        nombres = (p.stem for p in (raiz / "agentes").glob("*.md"))
+    else:
+        nombres = (p.parent.name for p in (raiz / "skills").glob("*/SKILL.md"))
+    return sorted(n for n in nombres if NOMBRE.match(n) and n != "readme")
 
 
 def _comprobar(raiz: Path, tipo: str, nombre: str, ruta: Path) -> None:

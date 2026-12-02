@@ -1,8 +1,11 @@
 # edupress-autocorrect-app
 
-Corrección de actividades con IA dentro de GitHub, sin servidor. El docente usa tres formularios de issue:
+Corrección de actividades con IA dentro de GitHub, sin servidor. El docente usa formularios de issue y la página de subida de ficheros de GitHub:
 
-- **Nueva corrección:** pega el enunciado, la solución, la rúbrica y la entrega del alumno, y elige las skills de la práctica. Un workflow corrige y publica la nota por criterio como comentario.
+- **Nueva práctica:** guarda el enunciado, la solución, la rúbrica y las skills. Después se suben las entregas (ficheros, una carpeta por alumno o un ZIP con todas) y cada subida se corrige sola: llega un issue con la tabla de notas y un comentario por alumno.
+- **Nueva corrección:** para una entrega suelta. Se pega el enunciado, la solución, la rúbrica y la entrega, y la nota por criterio llega como comentario.
+
+En los formularios, las skills y el agente se eligen en desplegables que se actualizan solos.
 - **Nueva skill:** guarda en el repo cómo se corrige un tipo de práctica (revisar PHP, montaje de PC…). Un workflow la escribe en `skills/`, hace commit y cierra el issue.
 - **Nuevo agente:** lo mismo para un agente corrector propio, en `agentes/`.
 
@@ -35,15 +38,29 @@ Si proteges la rama principal contra pushes, los formularios de skill y de agent
 
 Los catálogos cambian a menudo: comprueba el nombre exacto del modelo en la lista del proveedor. Cada corrección es una sola petición.
 
+## Corregir muchas entregas
+
+1. Crea la práctica con el formulario **Nueva práctica**. El workflow la guarda en `practicas/<nombre>/` y te responde con un enlace a la página de subida de `practicas/<nombre>/entregas/`.
+2. En esa página arrastra las entregas y pulsa **Commit changes**:
+   - un fichero por alumno, con su seudónimo como nombre (`A07.php`, `A08.pdf`);
+   - una carpeta por alumno (`A07/`) si la entrega tiene varios ficheros;
+   - un ZIP por alumno (`A07.zip`), con sus ficheros sueltos o dentro de una carpeta;
+   - un ZIP con varias entregas, con una carpeta o un ZIP por alumno dentro (como la descarga de Moodle). Para que cuente como varias, tiene que haber al menos dos carpetas o ZIP; si no, el ZIP entero es la entrega de un solo alumno.
+3. En unos minutos aparece un issue «Corrección: <práctica>» con la tabla de notas y un comentario por alumno. Las notas en CSV (separado por `;`, con coma decimal, para Excel) están en el artefacto «notas» del registro de la ejecución.
+
+Se lee el texto de código, Markdown, texto plano, PDF con texto, Word (`.docx`) y OpenDocument (`.odt`). Las imágenes y los PDF escaneados no se leen. GitHub admite hasta 25 MB por fichero en la página de subida. Si subes dos cosas con el mismo nombre de alumno (`A07.php` y `A07.pdf`), se corrigen juntas como una entrega. Si vuelves a subir un fichero, se vuelve a corregir. Un ZIP dañado o protegido solo da error a su alumno. Para volver a corregir una práctica entera: *Actions → Corregir entregas subidas → Run workflow*. También puedes subir el enunciado, la solución o la rúbrica como PDF o Word (`enunciado.pdf`, `rubrica.docx`) a la carpeta de la práctica. Por defecto se corrigen 4 entregas a la vez; la variable `IA_PARALELO` lo cambia.
+
 ## Datos del alumnado
 
-La entrega se envía al proveedor que elijas. **Las capas gratuitas pueden usar lo que envías para entrenar o revisarlo con personas**: Google, por ejemplo, pide no enviar datos personales a su capa gratuita. Identifica al alumno con un código (A07), nunca con su nombre, y quita los datos personales de la entrega antes de pegarla. Para trabajos de menores, valora un proveedor de pago con condiciones comerciales. La corrección es una propuesta: revísala antes de dar la nota.
+La entrega se envía al proveedor que elijas, y las entregas subidas quedan en el historial del repo privado. **Las capas gratuitas pueden usar lo que envías para entrenar o revisarlo con personas**: Google, por ejemplo, pide no enviar datos personales a su capa gratuita. Identifica al alumno con un código (A07), nunca con su nombre, también en los nombres de ficheros y carpetas (los ZIP de Moodle traen el nombre del alumno: renómbralos). Quita los datos personales de la entrega antes de subirla. Para trabajos de menores, valora un proveedor de pago con condiciones comerciales. La corrección es una propuesta: revísala antes de dar la nota.
 
 ## ¿Skill o agente?
 
 - **Skill: cómo se corrige un tipo de práctica.** Qué comprobar, en qué orden y qué errores son típicos. Es lo que cambia de un día a otro: `revisar-php`, `montaje-pc`, `redes-subnetting`. Haz una por tipo de práctica, no por asignatura: un tipo sirve a varias asignaturas, y una asignatura tiene varios tipos. Si es muy de un módulo, ponle un prefijo (`smr-montaje-pc`).
 - **Agente: quién corrige y cómo trabaja.** Su papel, su tono y las skills que usa siempre. Con `corrector` suele bastar. Crea uno propio solo si tu forma de corregir es distinta.
 - **La rúbrica va en cada corrección.** Es de la actividad, no de la skill.
+
+Las skills y los agentes que guardas aparecen solos en los desplegables de los formularios: los regenera `corrector/formularios.py` cada vez que se guarda uno, también si lo subes a mano a `skills/` o `agentes/`.
 
 Este repo trae `corregir-con-rubrica` (se aplica siempre), `revisar-php` y `montaje-pc` (con su tabla de compatibilidades) como ejemplos. Siguen el formato estándar de Agent Skills, así que también sirven en Claude Code, Codex u opencode.
 
@@ -58,8 +75,14 @@ Issue «Nueva corrección» → .github/workflows/corregir.yml
   corrector/resultado.py    recalcula la nota como suma de los criterios
   corrector/informe.py      comentario en el issue
 
-Issue «Nueva skill» / «Nuevo agente» → .github/workflows/guardar.yml
-  corrector/guardar.py      skills/<nombre>/SKILL.md o agentes/<nombre>.md → commit y push → cierra el issue
+Subida a practicas/<p>/entregas/ → .github/workflows/corregir-entregas.yml
+  corrector/corregir_entregas.py  qué entró en el push (git diff) → una corrección por alumno, en paralelo
+  corrector/entregas.py           ficheros, carpetas y ZIP → entregas por alumno
+  corrector/ficheros.py           texto de código, PDF, Word y OpenDocument
+                                  → issue por práctica, comentario por alumno y notas.csv
+
+Issue «Nueva skill» / «Nuevo agente» / «Nueva práctica» → .github/workflows/guardar.yml
+  corrector/guardar.py      skills/<nombre>/, agentes/<nombre>.md o practicas/<nombre>/ → commit y push → cierra el issue
 Push a la rama principal → .github/workflows/primeros-pasos.yml
   corrector/bienvenida.py   issue «Empieza aquí» con enlaces directos (solo si no existe)
 ```
@@ -87,6 +110,6 @@ python3 -m unittest discover tests
 ## Hoja de ruta
 
 1. ✅ Formularios de corrección, skill y agente; motor para cualquier API compatible con OpenAI.
-2. Ficheros y un zip con varios alumnos, que se corrigen en paralelo.
+2. ✅ Prácticas con entregas subidas como ficheros, carpetas o ZIP, corregidas en paralelo.
 3. Pipelines: varios agentes en serie o en paralelo (por ejemplo, extraer las piezas → verificar → poner nota).
 4. Plantilla pública para que otros docentes la usen.

@@ -1,7 +1,7 @@
 """Convierte el issue de un formulario en ficheros de trabajo.
 
 Uso: python3 corrector/leer_issue.py <formulario> <evento.json> <dir_trabajo>
-     <formulario>: correccion, skill o agente (.github/ISSUE_TEMPLATE/<formulario>.yml)
+     <formulario>: correccion, practica, skill o agente (.github/ISSUE_TEMPLATE/<formulario>.yml)
 
 GitHub guarda las respuestas del formulario en el cuerpo del issue, cada una bajo
 un encabezado «### <etiqueta>», en el orden del formulario y con «_No response_» si
@@ -31,6 +31,14 @@ FORMULARIOS = {
         ("Instrucciones de la skill", "instrucciones.md", True),
         ("Material de referencia", "referencia.md", False),
     ),
+    "practica": (
+        ("Nombre de la práctica", "nombre.txt", True),
+        ("Skills de la práctica", "skills.txt", False),
+        ("Agente", "agente.txt", False),
+        ("Enunciado", "enunciado.md", True),
+        ("Solución de referencia", "solucion.md", True),
+        ("Rúbrica", "rubrica.md", True),
+    ),
     "agente": (
         ("Nombre del agente", "nombre.txt", True),
         ("Qué hace", "descripcion.txt", True),
@@ -39,7 +47,10 @@ FORMULARIOS = {
     ),
 }
 
+# Lo que GitHub escribe cuando un campo se deja vacío. Un desplegable sin elegir puede
+# poner «None»; en un texto libre, «None» puede ser contenido real (código Python).
 SIN_RESPUESTA = "_No response_"
+DESPLEGABLES = {"Skills de la práctica", "Agente", "Skills que usa siempre"}
 
 
 class FormularioInvalido(Exception):
@@ -58,7 +69,10 @@ def leer_secciones(cuerpo: str, formulario: str = "correccion") -> dict[str, str
         elif actual is not None:
             secciones[actual].append(linea)
     textos = {etiqueta: "\n".join(texto).strip() for etiqueta, texto in secciones.items()}
-    return {etiqueta: ("" if texto == SIN_RESPUESTA else texto) for etiqueta, texto in textos.items()}
+    def vacio(etiqueta: str, texto: str) -> bool:
+        return texto == SIN_RESPUESTA or (etiqueta in DESPLEGABLES and texto == "None")
+
+    return {etiqueta: ("" if vacio(etiqueta, texto) else texto) for etiqueta, texto in textos.items()}
 
 
 def validar(secciones: dict[str, str], formulario: str = "correccion") -> None:

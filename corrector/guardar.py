@@ -1,13 +1,17 @@
-"""Guarda en el repo la skill o el agente que llega por formulario.
+"""Guarda en el repo la skill, el agente o la práctica que llega por formulario.
 
-Uso: python3 corrector/guardar.py <skill|agente> <dir_trabajo>
+Uso: python3 corrector/guardar.py <skill|agente|practica> <dir_trabajo>
 
-Lee nombre.txt, descripcion.txt, instrucciones.md y, según el tipo, referencia.md
-o skills.txt. Escribe skills/<nombre>/SKILL.md (y referencia.md) o agentes/<nombre>.md,
-y deja en <dir_trabajo> el mensaje del commit (commit.txt) y el comentario del issue
+Lee los ficheros que deja leer_issue.py y escribe:
+    skill     skills/<nombre>/SKILL.md (y referencia.md)
+    agente    agentes/<nombre>.md
+    practica  practicas/<nombre>/{enunciado,solucion,rubrica}.md, skills.txt, agente.txt
+              y la carpeta entregas/
+Deja en <dir_trabajo> el mensaje del commit (commit.txt) y el comentario del issue
 (comentario.md). El commit y el push los hace el workflow.
 """
 
+import os
 import re
 import sys
 import unicodedata
@@ -16,6 +20,7 @@ from pathlib import Path
 import catalogo
 
 RAIZ = Path(__file__).resolve().parent.parent
+TIPOS = ("skill", "agente", "practica")
 
 
 class DatosInvalidos(Exception):
@@ -50,37 +55,102 @@ def _leer(d: Path, fichero: str) -> str:
     return ruta.read_text(encoding="utf-8").strip() if ruta.is_file() else ""
 
 
-def guardar(tipo: str, d: Path, raiz: Path = RAIZ) -> tuple[Path, bool]:
-    """Escribe la pieza y devuelve (ruta del fichero principal, si ya existía)."""
-    nombre = nombre_valido(_leer(d, "nombre.txt"))
+def _escribir_o_quitar(ruta: Path, texto: str) -> None:
+    if texto:
+        ruta.write_text(texto + "\n", encoding="utf-8")
+    elif ruta.exists():
+        ruta.unlink()
+
+
+def _skills_existentes(raiz: Path, texto: str) -> list[str]:
+    skills = catalogo.lista_nombres(texto)
+    faltan = [s for s in skills if s not in catalogo.disponibles(raiz, "skill")]
+    if faltan:
+        raise DatosInvalidos(f"Estas skills no existen: {', '.join(faltan)}. Súbelas antes con «Nueva skill».")
+    return skills
+
+
+def _guardar_skill(raiz: Path, d: Path, nombre: str) -> Path:
     descripcion, instrucciones = _leer(d, "descripcion.txt"), _leer(d, "instrucciones.md")
     if not descripcion or not instrucciones:
         raise DatosInvalidos("Faltan la descripción o las instrucciones.")
-    if tipo == "skill":
-        ruta = raiz / "skills" / nombre / "SKILL.md"
-        contenido = texto_skill(nombre, descripcion, instrucciones)
-    else:
-        skills = catalogo.lista_nombres(_leer(d, "skills.txt"))
-        faltan = [s for s in skills if s not in catalogo.disponibles(raiz, "skill")]
-        if faltan:
-            raise DatosInvalidos(f"El agente usa skills que no existen: {', '.join(faltan)}. Súbelas antes.")
-        ruta = raiz / "agentes" / f"{nombre}.md"
-        contenido = texto_agente(nombre, descripcion, skills, instrucciones)
-
-    existia = ruta.exists()
+    ruta = raiz / "skills" / nombre / "SKILL.md"
     ruta.parent.mkdir(parents=True, exist_ok=True)
-    ruta.write_text(contenido, encoding="utf-8")
+    ruta.write_text(texto_skill(nombre, descripcion, instrucciones), encoding="utf-8")
+    _escribir_o_quitar(ruta.parent / "referencia.md", _leer(d, "referencia.md"))
+    return ruta
+
+
+def _guardar_agente(raiz: Path, d: Path, nombre: str) -> Path:
+    descripcion, instrucciones = _leer(d, "descripcion.txt"), _leer(d, "instrucciones.md")
+    if not descripcion or not instrucciones:
+        raise DatosInvalidos("Faltan la descripción o las instrucciones.")
+    skills = _skills_existentes(raiz, _leer(d, "skills.txt"))
+    ruta = raiz / "agentes" / f"{nombre}.md"
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    ruta.write_text(texto_agente(nombre, descripcion, skills, instrucciones), encoding="utf-8")
+    return ruta
+
+
+def _guardar_practica(raiz: Path, d: Path, nombre: str) -> Path:
+    documentos = {base: _leer(d, f"{base}.md") for base in ("enunciado", "solucion", "rubrica")}
+    if not all(documentos.values()):
+        raise DatosInvalidos("Faltan el enunciado, la solución o la rúbrica.")
+    skills = _skills_existentes(raiz, _leer(d, "skills.txt"))
+    agente = (catalogo.lista_nombres(_leer(d, "agente.txt")) or [""])[0]
+    if agente and agente not in catalogo.disponibles(raiz, "agente"):
+        raise DatosInvalidos(f"El agente «{agente}» no existe. Súbelo antes con «Nuevo agente».")
+    carpeta = raiz / "practicas" / nombre
+    (carpeta / "entregas").mkdir(parents=True, exist_ok=True)
+    for base, texto in documentos.items():
+        (carpeta / f"{base}.md").write_text(texto + "\n", encoding="utf-8")
+    _escribir_o_quitar(carpeta / "skills.txt", ", ".join(skills))
+    _escribir_o_quitar(carpeta / "agente.txt", agente)
+    marcador = carpeta / "entregas" / ".gitkeep"
+    if not marcador.exists():
+        marcador.write_text("", encoding="utf-8")
+    return carpeta / "enunciado.md"
+
+
+def guardar(tipo: str, d: Path, raiz: Path = RAIZ) -> tuple[Path, bool]:
+    """Escribe la pieza y devuelve (ruta del fichero principal, si ya existía)."""
+    nombre = nombre_valido(_leer(d, "nombre.txt"))
+    destino = {"skill": raiz / "skills" / nombre / "SKILL.md",
+               "agente": raiz / "agentes" / f"{nombre}.md",
+               "practica": raiz / "practicas" / nombre / "enunciado.md"}[tipo]
+    existia = destino.exists()
+    guardar_tipo = {"skill": _guardar_skill, "agente": _guardar_agente, "practica": _guardar_practica}[tipo]
+    return guardar_tipo(raiz, d, nombre), existia
+
+
+def comentario(tipo: str, nombre: str, relativa: Path, existia: bool, entorno: dict) -> str:
     if tipo == "skill":
-        referencia, destino = _leer(d, "referencia.md"), ruta.parent / "referencia.md"
-        if referencia:
-            destino.write_text(referencia + "\n", encoding="utf-8")
-        elif destino.exists():
-            destino.unlink()
-    return ruta, existia
+        accion = "actualizada" if existia else "creada"
+        return (f"Skill **{nombre}** {accion} en `{relativa}`.\n\n"
+                f"Ya aparece en el desplegable «Skills de la práctica» de los formularios «Nueva práctica» y «Nueva corrección».\n")
+    if tipo == "agente":
+        accion = "actualizado" if existia else "creado"
+        return (f"Agente **{nombre}** {accion} en `{relativa}`.\n\n"
+                "Ya aparece en el desplegable «Agente» de los formularios «Nueva práctica» y «Nueva corrección».\n")
+    accion = "actualizada" if existia else "creada"
+    servidor, repo, rama = (entorno.get(k, "") for k in ("GITHUB_SERVER_URL", "GITHUB_REPOSITORY", "RAMA"))
+    subir = (f"[esta página]({servidor}/{repo}/upload/{rama}/practicas/{nombre}/entregas)"
+             if servidor and repo and rama else f"la carpeta `practicas/{nombre}/entregas/`")
+    return (
+        f"Práctica **{nombre}** {accion} en `practicas/{nombre}/`.\n\n"
+        f"**Para corregir, sube las entregas en {subir}** y pulsa *Commit changes*. Puedes subir:\n\n"
+        "- un fichero por alumno, con su seudónimo como nombre (`A07.php`, `A08.pdf`);\n"
+        "- una carpeta por alumno (`A07/`), si cada entrega tiene varios ficheros;\n"
+        "- un ZIP por alumno (`A07.zip`);\n"
+        "- un ZIP con varias entregas, con una carpeta o un ZIP por alumno dentro.\n\n"
+        "Cada subida se corrige sola y el resultado llega en un issue nuevo. Se leen código, texto, "
+        "Markdown, PDF con texto, Word (.docx) y OpenDocument (.odt). Usa seudónimos: el nombre del "
+        "fichero o de la carpeta es lo que aparece como alumno.\n"
+    )
 
 
 def main() -> int:
-    if len(sys.argv) != 3 or sys.argv[1] not in ("skill", "agente"):
+    if len(sys.argv) != 3 or sys.argv[1] not in TIPOS:
         print(__doc__, file=sys.stderr)
         return 2
     tipo, d = sys.argv[1], Path(sys.argv[2])
@@ -91,20 +161,13 @@ def main() -> int:
         print(error, file=sys.stderr)
         return 1
     relativa = ruta.relative_to(RAIZ)
-    nombre = ruta.parent.name if tipo == "skill" else ruta.stem
-    accion = "actualizada" if existia else "creada"
+    nombre = ruta.stem if tipo == "agente" else ruta.parent.name
+    nombre_tipo = {"skill": "skill", "agente": "agente", "practica": "práctica"}[tipo]
+    verbo = "actualizada" if existia else "creada"
     if tipo == "agente":
-        accion = "actualizado" if existia else "creado"
-    (d / "commit.txt").write_text(f"feat: {tipo} {nombre} {accion} desde el formulario\n", encoding="utf-8")
-    uso = (
-        f"Escribe `{nombre}` en «Skills de la práctica» al crear una corrección."
-        if tipo == "skill"
-        else f"Escribe `{nombre}` en «Agente» al crear una corrección."
-    )
-    (d / "comentario.md").write_text(
-        f"{'Skill' if tipo == 'skill' else 'Agente'} **{nombre}** {accion} en `{relativa}`.\n\n{uso}\n",
-        encoding="utf-8",
-    )
+        verbo = "actualizado" if existia else "creado"
+    (d / "commit.txt").write_text(f"feat: {nombre_tipo} {nombre} {verbo} desde el formulario\n", encoding="utf-8")
+    (d / "comentario.md").write_text(comentario(tipo, nombre, relativa, existia, os.environ), encoding="utf-8")
     print(relativa)
     return 0
 

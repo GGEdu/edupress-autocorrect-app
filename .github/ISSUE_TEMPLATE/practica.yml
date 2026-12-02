@@ -1,0 +1,69 @@
+name: Nueva práctica
+description: Guarda una práctica (enunciado, solución y rúbrica) para corregir después las entregas que subas como ficheros o en un ZIP.
+title: "Práctica: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Al crear el issue, un workflow guarda la práctica en `practicas/<nombre>/` y te responde con un **enlace para subir las entregas**. Ahí podrás arrastrar los ficheros de cada alumno, una carpeta o un ZIP por alumno, o un ZIP con todas (una carpeta por alumno dentro): cada subida se corrige sola y el resultado llega en un issue nuevo.
+
+        Si la práctica ya existe, se reemplazan el enunciado, la solución, la rúbrica, las skills y el agente; las entregas no se tocan.
+  - type: input
+    id: nombre
+    attributes:
+      label: Nombre de la práctica
+      description: Corto, en minúsculas y con guiones. Será el nombre de la carpeta.
+      placeholder: dwes-ut2-primos
+    validations:
+      required: true
+  # <generado:skills-practica>
+  - type: dropdown
+    id: skills
+    attributes:
+      label: Skills de la práctica
+      description: |
+        Cómo se corrige este tipo de práctica. Las del agente (`corregir-con-rubrica`) se aplican siempre; elige aquí las demás.
+        - `montaje-pc`: Comprueba si la lista de componentes de un PC que propone el alumno es compatible y adecuada al uso que pide el enunciado. Úsala en práctic…
+        - `revisar-php`: Revisa un programa PHP del alumno razonando qué hace con los casos del enunciado. Úsala en prácticas de programación en PHP.
+      multiple: true
+      options:
+        - "montaje-pc"
+        - "revisar-php"
+    validations:
+      required: false
+  # </generado:skills-practica>
+  # <generado:agente>
+  - type: dropdown
+    id: agente
+    attributes:
+      label: Agente
+      description: |
+        Quién corrige. Si no sabes cuál, deja `corrector`.
+        - `corrector`: Corrige la entrega de un alumno comparándola con la solución de referencia y aplicando la rúbrica del docente, criterio a criterio.
+      options:
+        - "corrector"
+      default: 0
+    validations:
+      required: false
+  # </generado:agente>
+  - type: textarea
+    id: enunciado
+    attributes:
+      label: Enunciado
+      description: Lo que se pidió al alumnado.
+    validations:
+      required: true
+  - type: textarea
+    id: solucion
+    attributes:
+      label: Solución de referencia
+      description: Una solución correcta. No tiene por qué ser la única válida.
+    validations:
+      required: true
+  - type: textarea
+    id: rubrica
+    attributes:
+      label: Rúbrica
+      description: Criterios con su puntuación máxima (por ejemplo, «Funciona con los casos del enunciado — 5 puntos»).
+    validations:
+      required: true

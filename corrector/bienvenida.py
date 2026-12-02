@@ -53,7 +53,8 @@ Abre [este formulario, ya relleno con un ejemplo]({enlace_ejemplo(repo)}), y pul
 
 ### Y después
 
-- **Corregir una entrega:** [Nueva corrección]({repo}/issues/new?template=correccion.yml).
+- **Corregir muchas entregas a la vez** (ficheros, PDF, Word o un ZIP): crea una [Nueva práctica]({repo}/issues/new?template=practica.yml). Te responderá con el enlace para subir las entregas, y cada subida se corrige sola.
+- **Corregir una entrega pegando el texto:** [Nueva corrección]({repo}/issues/new?template=correccion.yml).
 - **Explicar cómo se corrige un tipo de práctica:** [Nueva skill]({repo}/issues/new?template=skill.yml).
 - **Tener un corrector propio** (pocas veces hace falta): [Nuevo agente]({repo}/issues/new?template=agente.yml).
 - **Usar otro proveedor** (Gemini, Cloudflare…): crea las variables `IA_URL` e `IA_MODELO` en [Variables]({repo}/settings/variables/actions). Los valores están en el [README]({repo}#proveedores).

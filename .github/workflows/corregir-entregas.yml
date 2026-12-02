@@ -1,0 +1,106 @@
+name: Corregir entregas subidas
+
+# Corre cuando el docente sube ficheros a practicas/<práctica>/entregas/ desde la web
+# (Add file → Upload files). Abre un issue por práctica con las notas y un comentario
+# por alumno. Desde Actions → «Corregir entregas subidas» → Run workflow se puede
+# volver a corregir todas las entregas de una práctica.
+on:
+  push:
+    paths:
+      - "practicas/*/entregas/**"
+  workflow_dispatch:
+    inputs:
+      practica:
+        description: Nombre de la carpeta de la práctica (practicas/<nombre>) para volver a corregir todas sus entregas
+        required: true
+
+permissions:
+  contents: read
+  issues: write
+
+# Sin grupo de concurrencia: GitHub solo deja una ejecución en espera por grupo y
+# cancela la anterior, y se quedarían entregas sin corregir. Si dos subidas coinciden,
+# los reintentos de corrector/ia.py absorben los límites del proveedor.
+
+jobs:
+  corregir:
+    if: github.event_name == 'workflow_dispatch' || github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Preparar la lectura de PDF
+        run: command -v pdftotext > /dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils)
+
+      - name: Corregir
+        env:
+          IA_CLAVE: ${{ secrets.IA_CLAVE }}
+          IA_URL: ${{ vars.IA_URL }}
+          IA_MODELO: ${{ vars.IA_MODELO }}
+          IA_PARALELO: ${{ vars.IA_PARALELO }}
+          ANTES: ${{ github.event.before }}
+          DESPUES: ${{ github.sha }}
+          PRACTICA: ${{ inputs.practica }}
+        run: |
+          if [ -n "$PRACTICA" ]; then
+            python3 corrector/corregir_entregas.py --practica "$PRACTICA" lote
+          else
+            python3 corrector/corregir_entregas.py --cambios "$ANTES" "$DESPUES" lote
+          fi
+
+      - name: Publicar un issue por práctica
+        run: |
+          # GitHub limita cuánto se publica por minuto: se reintenta con espera y, si un
+          # comentario no sale, se sigue con los demás y se avisa al final.
+          reintentar() {
+            for espera in 0 30 90; do
+              sleep "$espera"
+              if "$@"; then return 0; fi
+            done
+            return 1
+          }
+          for d in lote/*/; do
+            [ -f "${d}resumen.md" ] || continue
+            if ! url=$(reintentar gh issue create -R "$GITHUB_REPOSITORY" --title "$(cat "${d}titulo.txt")" --body-file "${d}resumen.md"); then
+              echo "No se pudo crear el issue de $(cat "${d}titulo.txt"). Las notas están en el artefacto." >> lote/error.txt
+              continue
+            fi
+            echo "Publicado: $url"
+            for f in "${d}"alumnos/*.md; do
+              [ -f "$f" ] || continue
+              reintentar gh issue comment "$url" --body-file "$f" > /dev/null \
+                || echo "No se pudo publicar el comentario $(basename "$f") en $url." >> lote/error.txt
+              sleep 2
+            done
+          done
+
+      - name: Guardar las notas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: notas
+          path: |
+            lote/*/notas.csv
+            lote/*/resultados.json
+          if-no-files-found: ignore
+          retention-days: 30
+          overwrite: true
+
+      - name: Comprobar errores
+        run: if [ -s lote/error.txt ]; then cat lote/error.txt; exit 1; fi
+
+      - name: Avisar del fallo
+        if: failure() || cancelled()
+        env:
+          IA_CLAVE: ${{ secrets.IA_CLAVE }}
+        run: |
+          registro="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          python3 corrector/informe.py --fallo "No se han podido corregir las entregas subidas." lote/error.txt "$registro" > fallo.md \
+            || printf 'No se han podido corregir las entregas subidas.\n\nRegistro: %s\n' "$registro" > fallo.md
+          gh issue create -R "$GITHUB_REPOSITORY" --title "Fallo al corregir entregas" --body-file fallo.md

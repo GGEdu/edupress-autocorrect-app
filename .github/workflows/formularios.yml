@@ -1,0 +1,46 @@
+name: Actualizar formularios
+
+# Si alguien sube o borra una skill o un agente a mano desde la web (sin el formulario),
+# los desplegables de los formularios se ponen al día aquí. Los guardados por formulario
+# ya los actualiza guardar.yml.
+on:
+  push:
+    paths:
+      - "skills/**"
+      - "agentes/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Sin grupo de concurrencia (GitHub cancelaría trabajos en espera): los choques al hacer
+# push se resuelven reintentando desde la punta de la rama.
+
+jobs:
+  formularios:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      RAMA: ${{ github.event.repository.default_branch }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Regenerar los desplegables y hacer push si han cambiado
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for intento in 1 2 3 4; do
+            git fetch -q origin "$RAMA"
+            git reset -q --hard "origin/$RAMA"
+            python3 corrector/formularios.py
+            git add .github/ISSUE_TEMPLATE
+            if git diff --cached --quiet; then
+              echo "Los formularios ya estaban al día."
+              exit 0
+            fi
+            git commit -q -m "chore: desplegables de los formularios al día"
+            if git push -q origin "HEAD:$RAMA"; then exit 0; fi
+            sleep $((intento * 5))
+          done
+          exit 1

@@ -29,6 +29,10 @@ class Frontmatter(unittest.TestCase):
         self.assertEqual(catalogo.lista_nombres(campos["skills"]), ["a", "b"])
         self.assertEqual(cuerpo, "cuerpo")
 
+    def test_descripcion_en_bloque(self):
+        campos, cuerpo = catalogo.leer_frontmatter("---\nname: x\ndescription: >-\n  Primera línea\n  y segunda.\nskills: a\n---\ncuerpo")
+        self.assertEqual((campos["description"], campos["skills"], cuerpo), ("Primera línea y segunda.", "a", "cuerpo"))
+
     def test_frontmatter_vacio(self):
         self.assertEqual(catalogo.leer_frontmatter("---\n---\ncuerpo"), ({}, "cuerpo"))
 

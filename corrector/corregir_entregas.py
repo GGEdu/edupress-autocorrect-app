@@ -1,0 +1,238 @@
+"""Corrige las entregas subidas a practicas/<práctica>/entregas/ y prepara un issue por práctica.
+
+Uso:
+    python3 corrector/corregir_entregas.py --cambios <sha_antes> <sha_despues> <dir_salida>
+    python3 corrector/corregir_entregas.py --practica <nombre> <dir_salida>
+
+Con --cambios corrige lo que entró en ese push; con --practica, todas las entregas
+de la práctica. Si no hay clave o la orden es errónea, sale con 1 y deja error.txt.
+Si falla una práctica (sin rúbrica, ZIP dañado…), corrige las demás, sale con 0 y
+deja el motivo en <dir_salida>/error.txt. Por cada práctica deja en <dir_salida>/<práctica>/:
+    titulo.txt      título del issue
+    resumen.md      tabla de notas (cuerpo del issue)
+    alumnos/*.md    un comentario por alumno
+    notas.csv       notas separadas por «;», con coma decimal
+    resultados.json todo lo anterior en bruto
+
+La práctica tiene enunciado.*, solucion.* y rubrica.* (md, txt, pdf, docx…), y
+opcionalmente skills.txt y agente.txt. Variables: las de corregir.py, más IA_PARALELO
+(correcciones a la vez, 4 por defecto).
+"""
+
+import csv
+import io
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import corregir
+import entregas
+import ficheros
+import informe
+
+RAIZ = Path(__file__).resolve().parent.parent
+SHA = re.compile(r"^[0-9a-f]{7,64}$")
+MAX_COMENTARIO = 60_000
+MAX_FILAS_RESUMEN = 400
+FORMULA = ("=", "+", "-", "@", "\t", "\r")
+
+
+class ErrorLote(Exception):
+    pass
+
+
+def rutas_cambiadas(antes: str, despues: str, raiz: Path = RAIZ) -> list[str]:
+    if not SHA.match(despues):
+        raise ErrorLote(f"SHA no válido: {despues!r}")
+    if not SHA.match(antes) or set(antes) == {"0"}:  # primer push de la rama: todo lo que haya
+        orden = ["git", "ls-files", "-z", "--", "practicas"]
+    else:
+        orden = ["git", "diff", "--name-only", "-z", "--no-renames", "--diff-filter=AM", antes, despues, "--", "practicas"]
+    r = subprocess.run(orden, cwd=raiz, capture_output=True)
+    if r.returncode != 0:  # «antes» ya no existe (force-push): solo lo del último commit
+        r = subprocess.run(["git", "show", "--pretty=format:", "--name-only", "-z", "--no-renames",
+                            "--diff-filter=AM", despues, "--", "practicas"], cwd=raiz, capture_output=True, check=True)
+    return [ruta for ruta in r.stdout.decode("utf-8", "surrogateescape").split("\0") if ruta.strip()]
+
+
+def documentos_practica(carpeta: Path) -> dict[str, str]:
+    textos = {}
+    for base in ("enunciado", "solucion", "rubrica"):
+        try:
+            textos[base] = ficheros.documento(carpeta, base)
+        except ficheros.FicheroIlegible as error:
+            raise ErrorLote(f"La práctica «{carpeta.name}» no está completa: {error}.") from None
+    for opcional in ("skills.txt", "agente.txt"):
+        ruta = carpeta / opcional
+        textos[opcional] = ruta.read_text(encoding="utf-8") if ruta.is_file() else ""
+    return textos
+
+
+def corregir_una(docs: dict[str, str], entrega: entregas.Entrega, config: dict, pedir) -> dict:
+    with tempfile.TemporaryDirectory() as tmp:
+        d = Path(tmp)
+        for base in ("enunciado", "solucion", "rubrica"):
+            (d / f"{base}.md").write_text(docs[base], encoding="utf-8")
+        (d / "entrega.md").write_text(entrega.texto, encoding="utf-8")
+        (d / "alumno.txt").write_text(entrega.alumno, encoding="utf-8")
+        for opcional in ("skills.txt", "agente.txt"):
+            if docs[opcional].strip():
+                (d / opcional).write_text(docs[opcional], encoding="utf-8")
+        return corregir.corregir(d, config, pedir=pedir)
+
+
+def _intentar(docs, entrega, config, pedir) -> dict:
+    base = {"alumno": entrega.alumno, "ficheros": list(entrega.ficheros)}
+    if entrega.error:
+        return {**base, "error": entrega.error}
+    try:
+        return {**base, **corregir_una(docs, entrega, config, pedir)}
+    except (corregir.ErrorCorreccion, corregir.catalogo.PiezaDesconocida, corregir.ia.ErrorIA) as error:
+        return {**base, "error": str(error)}
+    except Exception as error:  # noqa: BLE001 — un fallo raro de un alumno no tumba a los demás
+        return {**base, "error": f"Error inesperado ({type(error).__name__}). Mira el registro."}
+
+
+def _numero(valor) -> str:
+    return informe.numero(valor) if isinstance(valor, (int, float)) else "—"
+
+
+def resumen(practica: str, resultados: list[dict], registro: str) -> str:
+    lineas = [
+        f"## Corrección de «{informe.celda(practica)}»: {len(resultados)} entrega(s)",
+        "",
+        "| Alumno | Nota | Alertas |",
+        "|---|---|---|",
+    ]
+    for r in resultados[:MAX_FILAS_RESUMEN]:
+        if "error" in r:
+            lineas.append(f"| {informe.celda(r['alumno'])} | — | Error: {informe.celda(r['error'])} |")
+        else:
+            lineas.append(f"| {informe.celda(r['alumno'])} | {_numero(r['nota'])} / {_numero(r['nota_maxima'])} "
+                          f"| {len(r['alertas']) or ''} |")
+    if len(resultados) > MAX_FILAS_RESUMEN:
+        lineas.append(f"| … y {len(resultados) - MAX_FILAS_RESUMEN} más en el CSV | | |")
+    lineas += ["", "Cada entrega tiene su corrección en un comentario de este issue."]
+    if registro:
+        lineas.append(f"Las notas en CSV están en el artefacto «notas» del [registro]({registro}).")
+    lineas += ["", "---", "_Corrección generada con IA: revísala antes de darla por buena._", ""]
+    return "\n".join(lineas)
+
+
+def _celda_csv(texto: str) -> str:
+    """Texto que Excel no ejecuta como fórmula aunque empiece por «=», «+», «-» o «@»."""
+    return "'" + texto if texto.startswith(FORMULA) else texto
+
+
+def notas_csv(resultados: list[dict]) -> str:
+    salida = io.StringIO()
+    escritor = csv.writer(salida, delimiter=";", lineterminator="\n")
+    escritor.writerow(["alumno", "nota", "nota_maxima", "alertas", "error"])
+    for r in resultados:
+        escritor.writerow([_celda_csv(r["alumno"]), _numero(r.get("nota")), _numero(r.get("nota_maxima")),
+                           _celda_csv(" | ".join(r.get("alertas", []))), _celda_csv(r.get("error", ""))])
+    return salida.getvalue()
+
+
+def comentario(r: dict) -> str:
+    if "error" in r:
+        return f"## {informe.celda(r['alumno'])}: no se ha podido corregir\n\n> {informe.neutralizar(r['error'])}\n"
+    texto = informe.informe(r)
+    lista = ", ".join(informe.codigo(f) for f in r["ficheros"][:20])
+    texto = texto.replace("\n\n| Criterio", f"\n\nFicheros: {lista}\n\n| Criterio", 1)
+    return texto[:MAX_COMENTARIO]
+
+
+def escribir(salida: Path, practica: str, resultados: list[dict], registro: str, entorno: dict) -> None:
+    d = salida / practica
+    (d / "alumnos").mkdir(parents=True, exist_ok=True)
+    titulo = " ".join(f"Corrección: {practica} ({len(resultados)} entrega(s))".split())[:200]
+    textos = {d / "titulo.txt": titulo + "\n",
+              d / "resumen.md": resumen(practica, resultados, registro),
+              d / "notas.csv": notas_csv(resultados),
+              d / "resultados.json": json.dumps(resultados, ensure_ascii=False, indent=2) + "\n"}
+    for i, r in enumerate(resultados, 1):
+        textos[d / "alumnos" / f"{i:03d}.md"] = comentario(r)
+    for ruta, texto in textos.items():
+        try:
+            informe.comprobar_fugas(texto, entorno)
+        except informe.FugaDeSecreto:
+            texto = "Este texto contenía el valor de un secreto y no se publica.\n"
+        # El CSV con BOM, para que Excel en español lea bien las tildes.
+        ruta.write_text(texto, encoding="utf-8-sig" if ruta.suffix == ".csv" else "utf-8")
+
+
+def corregir_practicas(claves: dict[str, list[str]], salida: Path, config: dict, *,
+                       raiz: Path = RAIZ, pedir=corregir.ia.pedir, paralelo: int = 4,
+                       registro: str = "", entorno: dict | None = None) -> list[str]:
+    """Corrige y escribe; devuelve los errores de práctica (sin enunciado, ZIP dañado…)."""
+    errores = []
+    for practica, lista in sorted(claves.items()):
+        carpeta = raiz / "practicas" / practica
+        try:
+            if carpeta.is_symlink():
+                raise ErrorLote(f"La práctica «{practica}» es un enlace simbólico y no se corrige.")
+            docs = documentos_practica(carpeta)
+            presupuesto = entregas.Presupuesto()
+            todas = entregas.unir([e for clave in lista for e in entregas.expandir(carpeta / "entregas", clave, presupuesto)])
+        except (ErrorLote, entregas.EntregaInvalida) as error:
+            errores.append(f"«{practica}»: {error}")
+            continue
+        except Exception as error:  # noqa: BLE001 — una práctica rara no tumba a las demás
+            errores.append(f"«{practica}»: error inesperado ({type(error).__name__}). Mira el registro.")
+            continue
+        if not todas:
+            continue
+        with ThreadPoolExecutor(max_workers=max(1, paralelo)) as grupo:
+            resultados = list(grupo.map(lambda e: _intentar(docs, e, config, pedir), todas))
+        escribir(salida, practica, resultados, registro, entorno if entorno is not None else os.environ)
+    return errores
+
+
+def main() -> int:
+    argumentos = sys.argv[1:]
+    if len(argumentos) == 4 and argumentos[0] == "--cambios":
+        modo, salida = "cambios", Path(argumentos[3])
+    elif len(argumentos) == 3 and argumentos[0] == "--practica":
+        modo, salida = "practica", Path(argumentos[2])
+    else:
+        print(__doc__, file=sys.stderr)
+        return 2
+    salida.mkdir(parents=True, exist_ok=True)
+    try:
+        if modo == "cambios":
+            claves = entregas.claves_cambiadas(rutas_cambiadas(argumentos[1], argumentos[2]))
+        else:
+            practica = argumentos[1].strip().strip("/")
+            carpeta = RAIZ / "practicas" / practica
+            if (not practica or "/" in practica or ".." in practica or not carpeta.is_dir()
+                    or carpeta.resolve().parent != (RAIZ / "practicas").resolve()):
+                raise ErrorLote(f"No existe la práctica «{practica}» en practicas/.")
+            claves = {practica: entregas.todas_las_claves(RAIZ / "practicas" / practica / "entregas")}
+        if not any(claves.values()):
+            print("No hay entregas que corregir.")
+            return 0
+        config = corregir.configuracion(os.environ)
+    except (ErrorLote, corregir.ErrorCorreccion, subprocess.CalledProcessError) as error:
+        (salida / "error.txt").write_text(f"{error}\n", encoding="utf-8")
+        print(error, file=sys.stderr)
+        return 1
+    registro = ""
+    if os.environ.get("GITHUB_RUN_ID"):
+        registro = f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
+    paralelo = int(os.environ.get("IA_PARALELO") or 4)
+    errores = corregir_practicas(claves, salida, config, paralelo=paralelo, registro=registro)
+    if errores:  # se publica lo corregido; el workflow avisa de estos errores aparte
+        (salida / "error.txt").write_text("\n".join(errores) + "\n", encoding="utf-8")
+        print("\n".join(errores), file=sys.stderr)
+    print(f"Prácticas procesadas: {', '.join(sorted(claves))}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

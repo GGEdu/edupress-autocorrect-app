@@ -56,6 +56,28 @@ class Guardar(unittest.TestCase):
             skill = catalogo.cargar_skill(raiz, "pc")
             self.assertEqual((skill.instrucciones, skill.referencias), ("v2", ()))
 
+    def test_practica_crea_carpeta_con_entregas_y_enlace_de_subida(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            raiz = Path(tmp) / "repo"
+            (raiz / "skills" / "php").mkdir(parents=True)
+            (raiz / "skills" / "php" / "SKILL.md").write_text("---\nname: php\n---\nx", encoding="utf-8")
+            d = datos(tmp, nombre_txt="DWES UT2 Primos", enunciado_md="E", solucion_md="S", rubrica_md="R", skills_txt="php")
+            ruta, existia = guardar.guardar("practica", d, raiz)
+            carpeta = raiz / "practicas" / "dwes-ut2-primos"
+            self.assertEqual((ruta, existia), (carpeta / "enunciado.md", False))
+            self.assertEqual((carpeta / "skills.txt").read_text(encoding="utf-8"), "php\n")
+            self.assertTrue((carpeta / "entregas" / ".gitkeep").exists())
+            self.assertFalse((carpeta / "agente.txt").exists())
+            texto = guardar.comentario("practica", "dwes-ut2-primos", Path("x"), False,
+                                       {"GITHUB_SERVER_URL": "https://github.com", "GITHUB_REPOSITORY": "p/r", "RAMA": "main"})
+            self.assertIn("(https://github.com/p/r/upload/main/practicas/dwes-ut2-primos/entregas)", texto)
+
+    def test_practica_con_agente_inexistente_falla(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            d = datos(tmp, nombre_txt="p", enunciado_md="E", solucion_md="S", rubrica_md="R", agente_txt="otro")
+            with self.assertRaisesRegex(guardar.DatosInvalidos, "otro"):
+                guardar.guardar("practica", d, Path(tmp) / "repo")
+
     def test_agente_con_skill_inexistente_falla(self):
         with tempfile.TemporaryDirectory() as tmp:
             raiz = Path(tmp) / "repo"

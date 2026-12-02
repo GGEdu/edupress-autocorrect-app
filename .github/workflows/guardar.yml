@@ -1,4 +1,4 @@
-name: Guardar skill o agente
+name: Guardar skill, agente o práctica
 
 on:
   issues:
@@ -8,17 +8,17 @@ permissions:
   contents: write
   issues: write
 
-# De uno en uno, para que dos guardados seguidos no choquen al hacer push.
-concurrency:
-  group: guardar-catalogo
-  cancel-in-progress: false
+# Sin grupo de concurrencia: GitHub solo deja uno en espera por grupo y cancela el
+# anterior, así que se perdería un guardado. Los choques al hacer push se resuelven
+# en el paso de guardado, que reintenta desde la punta de la rama.
 
 jobs:
   guardar:
-    # Solo issues de los formularios «Nueva skill» y «Nuevo agente», y de personas con acceso al repo.
+    # Solo issues de los formularios «Nueva skill», «Nuevo agente» y «Nueva práctica», y de personas con acceso al repo.
     if: >-
       (startsWith(github.event.issue.body, '### Nombre de la skill') ||
-       startsWith(github.event.issue.body, '### Nombre del agente')) &&
+       startsWith(github.event.issue.body, '### Nombre del agente') ||
+       startsWith(github.event.issue.body, '### Nombre de la práctica')) &&
       contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association)
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -26,7 +26,10 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       ISSUE: ${{ github.event.issue.number }}
       RAMA: ${{ github.event.repository.default_branch }}
-      TIPO: ${{ startsWith(github.event.issue.body, '### Nombre de la skill') && 'skill' || 'agente' }}
+      TIPO: >-
+        ${{ startsWith(github.event.issue.body, '### Nombre de la skill') && 'skill'
+        || startsWith(github.event.issue.body, '### Nombre de la práctica') && 'practica'
+        || 'agente' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -40,28 +43,38 @@ jobs:
           permiso=$(gh api "repos/$GITHUB_REPOSITORY/collaborators/$AUTOR/permission" --jq .permission)
           case "$permiso" in
             admin|write) echo "Permiso de $AUTOR: $permiso" ;;
-            *) echo "Solo quien puede escribir en el repo guarda skills o agentes (permiso actual: $permiso)." > trabajo/error.txt; exit 1 ;;
+            *) echo "Solo quien puede escribir en el repo guarda skills, agentes o prácticas (permiso actual: $permiso)." > trabajo/error.txt; exit 1 ;;
           esac
 
       - name: Leer el formulario
         run: python3 corrector/leer_issue.py "$TIPO" "$GITHUB_EVENT_PATH" trabajo
 
-      - name: Guardar en el repo
-        run: python3 corrector/guardar.py "$TIPO" trabajo
-
-      - name: Commit y push
+      - name: Guardar, actualizar los desplegables, commit y push
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add skills agentes
-          if git diff --cached --quiet; then
-            printf '\nNo había cambios: ya estaba igual en el repo.\n' >> trabajo/comentario.md
-          else
+          # Cada intento parte de la punta de la rama: si otro guardado hizo push antes,
+          # se vuelve a guardar y a regenerar los formularios encima, sin conflictos.
+          for intento in 1 2 3 4; do
+            git fetch -q origin "$RAMA"
+            git reset -q --hard "origin/$RAMA"
+            python3 corrector/guardar.py "$TIPO" trabajo
+            python3 corrector/formularios.py
+            for carpeta in skills agentes practicas .github/ISSUE_TEMPLATE; do
+              if [ -e "$carpeta" ]; then git add -A -- "$carpeta"; fi
+            done
+            if git diff --cached --quiet; then
+              printf '\nNo había cambios: ya estaba igual en el repo.\n' >> trabajo/comentario.md
+              exit 0
+            fi
             printf '\nIssue #%s\n' "$ISSUE" >> trabajo/commit.txt
-            git commit -F trabajo/commit.txt
-            git pull --rebase origin "$RAMA"
-            git push origin "HEAD:$RAMA"
-          fi
+            git commit -q -F trabajo/commit.txt
+            if git push -q origin "HEAD:$RAMA"; then exit 0; fi
+            echo "Otro guardado llegó antes; reintento ($intento)."
+            sleep $((intento * 5))
+          done
+          echo "No se ha podido hacer push tras varios intentos. Vuelve a crear el issue." > trabajo/error.txt
+          exit 1
 
       - name: Avisar y cerrar el issue
         run: |
