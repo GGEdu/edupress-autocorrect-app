@@ -1,0 +1,66 @@
+name: Corregir entrega
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: corregir-${{ github.event.issue.number }}
+
+jobs:
+  corregir:
+    # Solo issues del formulario «Nueva corrección» y de personas con acceso al repo.
+    if: >-
+      startsWith(github.event.issue.body, '### Alumno (seudónimo)') &&
+      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ISSUE: ${{ github.event.issue.number }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Marcar el issue como en marcha
+        run: gh api "repos/$GITHUB_REPOSITORY/issues/$ISSUE/reactions" -f content=eyes > /dev/null || true
+
+      - name: Leer el formulario
+        run: python3 corrector/leer_issue.py correccion "$GITHUB_EVENT_PATH" trabajo
+
+      - name: Corregir
+        env:
+          IA_CLAVE: ${{ secrets.IA_CLAVE }}
+          IA_URL: ${{ vars.IA_URL }}
+          IA_MODELO: ${{ vars.IA_MODELO }}
+        run: python3 corrector/corregir.py trabajo
+
+      - name: Publicar el resultado
+        env:
+          # Solo para comprobar que el comentario no contiene su valor.
+          IA_CLAVE: ${{ secrets.IA_CLAVE }}
+        run: |
+          python3 corrector/informe.py trabajo/resultado.json > trabajo/comentario.md
+          gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body-file trabajo/comentario.md
+
+      - name: Guardar el resultado
+        uses: actions/upload-artifact@v4
+        with:
+          name: correccion-${{ github.event.issue.number }}
+          path: trabajo/resultado.json
+          retention-days: 7
+
+      - name: Avisar del fallo
+        if: failure() || cancelled()
+        env:
+          IA_CLAVE: ${{ secrets.IA_CLAVE }}
+        run: |
+          registro="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          python3 corrector/informe.py --fallo "La corrección ha fallado." trabajo/error.txt "$registro" > fallo.md \
+            || printf 'La corrección ha fallado.\n\nRegistro: %s\n' "$registro" > fallo.md
+          gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body-file fallo.md

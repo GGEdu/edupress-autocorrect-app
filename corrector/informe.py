@@ -1,0 +1,125 @@
+"""Convierte resultado.json en el comentario Markdown que se publica en el issue.
+
+Uso: python3 corrector/informe.py <resultado.json>
+     python3 corrector/informe.py --fallo <título> <error.txt> <url del registro>
+
+El texto viene del modelo y cita la entrega del alumno, así que no es de fiar:
+se neutralizan menciones, imágenes y HTML, la evidencia va en un bloque de código
+y, si el comentario contiene el valor de algún secreto del entorno, no se publica.
+"""
+
+import json
+import os
+import re
+import sys
+from pathlib import Path
+
+ANCHO_CERO = "​"
+SECRETOS = ("IA_CLAVE", "GH_TOKEN", "GITHUB_TOKEN")
+
+
+class FugaDeSecreto(Exception):
+    pass
+
+
+def neutralizar(texto: object) -> str:
+    """Sin @menciones, sin imágenes ni enlaces Markdown y sin etiquetas HTML."""
+    return (
+        str(texto)
+        .replace("<", "&lt;")
+        .replace("![", "!" + ANCHO_CERO + "[")
+        .replace("](", "]" + ANCHO_CERO + "(")
+        .replace("@", "@" + ANCHO_CERO)
+    )
+
+
+def aviso_de_fallo(titulo: str, error: str, registro: str) -> str:
+    """Comentario de fallo. El error puede citar texto del modelo o del proveedor: se neutraliza."""
+    lineas = [titulo, ""]
+    if error.strip():
+        lineas += ["> " + neutralizar(linea) for linea in error.strip().splitlines()] + [""]
+    return "\n".join(lineas + [f"Registro: {registro}", ""])
+
+
+def celda(texto: object) -> str:
+    """Texto seguro dentro de una celda de tabla Markdown."""
+    return " ".join(neutralizar(texto).split()).replace("|", "\\|")
+
+
+def codigo(texto: object) -> str:
+    """Texto literal como code span de una línea, dentro de una celda de tabla."""
+    t = " ".join(str(texto).split())
+    if not t:
+        return ""
+    valla = "`" * (max((len(m) for m in re.findall(r"`+", t)), default=0) + 1)
+    return f"{valla} {t} {valla}".replace("|", "\\|")
+
+
+def numero(valor: float) -> str:
+    """5.0 -> «5», 7.5 -> «7,5»."""
+    return f"{valor:g}".replace(".", ",")
+
+
+def informe(resultado: dict) -> str:
+    alumno = celda(resultado.get("alumno") or "sin seudónimo")
+    lineas = [
+        f"## Corrección de {alumno}: {numero(resultado['nota'])} / {numero(resultado['nota_maxima'])}",
+        "",
+        "| Criterio | Puntos | Evidencia | Justificación |",
+        "|---|---|---|---|",
+    ]
+    for c in resultado["criterios"]:
+        lineas.append(
+            f"| {celda(c['criterio'])} | {numero(c['puntos'])} / {numero(c['maximo'])} "
+            f"| {codigo(c.get('evidencia', ''))} | {celda(c['justificacion'])} |"
+        )
+    lineas += ["", "### Comentario para el alumno", "", neutralizar(resultado["comentario_alumno"]).strip()]
+    if resultado["alertas"]:
+        lineas += ["", "### Alertas para el docente", ""]
+        lineas += [f"- {celda(alerta)}" for alerta in resultado["alertas"]]
+    lineas += ["", "---", f"_{pie(resultado)}_", ""]
+    return "\n".join(lineas)
+
+
+def pie(resultado: dict) -> str:
+    texto = "Corrección generada con IA: revísala antes de darla por buena."
+    if resultado.get("agente"):
+        texto += f" Agente: {celda(resultado['agente'])}."
+    if resultado.get("skills"):
+        texto += f" Skills: {celda(', '.join(resultado['skills']))}."
+    if resultado.get("modelo"):
+        texto += f" Modelo: {celda(resultado['modelo'])}."
+    if resultado.get("tokens_entrada") is not None:
+        texto += f" Tokens: {resultado['tokens_entrada']} de entrada y {resultado.get('tokens_salida')} de salida."
+    return texto
+
+
+def comprobar_fugas(texto: str, entorno: dict) -> None:
+    for nombre in SECRETOS:
+        valor = entorno.get(nombre, "")
+        if len(valor) >= 8 and valor in texto:
+            raise FugaDeSecreto(f"El comentario contiene el valor de {nombre}; no se publica.")
+
+
+def main() -> int:
+    if len(sys.argv) == 5 and sys.argv[1] == "--fallo":
+        titulo, fichero, registro = sys.argv[2:]
+        error = Path(fichero).read_text(encoding="utf-8") if Path(fichero).is_file() else ""
+        crudo, texto = error, aviso_de_fallo(titulo, error, registro)
+    elif len(sys.argv) == 2:
+        crudo = Path(sys.argv[1]).read_text(encoding="utf-8")
+        texto = informe(json.loads(crudo))
+    else:
+        print(__doc__, file=sys.stderr)
+        return 2
+    try:
+        comprobar_fugas(crudo + texto, os.environ)
+    except FugaDeSecreto as error:
+        print(error, file=sys.stderr)
+        return 3
+    sys.stdout.write(texto)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,2 @@
+- [Stack: Actions + API compatible con OpenAI](stack-github-actions-api-openai.md) — formularios de corrección, skill y agente; una petición sin herramientas; qué se descartó y por qué (2026-12-02)
+- [OpenCode Zen gratis: límites](opencode-zen-gratis-limites.md) — modelos -free solo desde el CLI, tope diario oculto; 6–8 peticiones por corrección con herramientas

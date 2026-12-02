@@ -1,0 +1,37 @@
+name: Nueva skill
+description: Guarda en el repo una skill de corrección (cómo se corrige un tipo de práctica). Si ya existe, reemplaza sus instrucciones y su material de referencia.
+title: "Skill: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Una skill explica **cómo se corrige un tipo de práctica**: qué hay que comprobar y qué errores son típicos. Por ejemplo, `revisar-php` o `montaje-pc`. La rúbrica no va aquí: va en cada corrección.
+
+        Al crear el issue, un workflow guarda la skill en `skills/<nombre>/`, hace commit y cierra el issue.
+  - type: input
+    id: nombre
+    attributes:
+      label: Nombre de la skill
+      description: Corto, en minúsculas y con guiones. Es el que escribirás en las correcciones.
+      placeholder: montaje-pc
+    validations:
+      required: true
+  - type: input
+    id: descripcion
+    attributes:
+      label: Cuándo usarla
+      description: Una frase, por ejemplo «Comprueba la compatibilidad de las piezas de un PC. Úsala en prácticas de montaje de equipos».
+    validations:
+      required: true
+  - type: textarea
+    id: instrucciones
+    attributes:
+      label: Instrucciones de la skill
+      description: Qué comprobar y en qué orden, qué errores son típicos y qué no hay que penalizar. En Markdown.
+    validations:
+      required: true
+  - type: textarea
+    id: referencia
+    attributes:
+      label: Material de referencia
+      description: Opcional. Tablas o datos que la skill debe consultar, por ejemplo una tabla de compatibilidades.

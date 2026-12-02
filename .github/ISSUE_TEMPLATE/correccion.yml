@@ -1,0 +1,58 @@
+name: Nueva corrección
+description: Corrige la entrega de un alumno con el enunciado, la solución de referencia, la rúbrica y las skills que elijas.
+title: "Corrección: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Pega el texto de cada apartado. Al crear el issue, un workflow corrige la entrega y publica el resultado como comentario en uno o dos minutos.
+
+        **Datos del alumnado:** la entrega se envía al proveedor de IA que hayas configurado. Identifica al alumno con un código, nunca con su nombre, y quita de la entrega cualquier dato personal.
+  - type: input
+    id: alumno
+    attributes:
+      label: Alumno (seudónimo)
+      description: Un código, no el nombre.
+      placeholder: A07
+    validations:
+      required: true
+  - type: input
+    id: skills
+    attributes:
+      label: Skills de la práctica
+      description: Nombres de las carpetas de `skills/`, separados por comas. La rúbrica se aplica siempre; déjalo vacío si no hace falta más.
+      placeholder: revisar-php
+  - type: input
+    id: agente
+    attributes:
+      label: Agente
+      description: Nombre de un fichero de `agentes/` sin el «.md». Vacío = corrector.
+      placeholder: corrector
+  - type: textarea
+    id: enunciado
+    attributes:
+      label: Enunciado
+      description: Lo que se pidió al alumnado.
+    validations:
+      required: true
+  - type: textarea
+    id: solucion
+    attributes:
+      label: Solución de referencia
+      description: Una solución correcta. No tiene por qué ser la única válida.
+    validations:
+      required: true
+  - type: textarea
+    id: rubrica
+    attributes:
+      label: Rúbrica
+      description: Criterios con su puntuación máxima (por ejemplo, «Funciona con los casos del enunciado — 5 puntos»).
+    validations:
+      required: true
+  - type: textarea
+    id: entrega
+    attributes:
+      label: Entrega del alumno
+      description: El código o el texto que entregó el alumno.
+    validations:
+      required: true

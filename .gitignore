@@ -5,3 +5,5 @@ node_modules/
 vendor/
 .asork/
 .DS_Store
+trabajo/
+__pycache__/

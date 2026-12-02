@@ -1,0 +1,24 @@
+{
+  "type": "object",
+  "properties": {
+    "nota": { "type": "number" },
+    "nota_maxima": { "type": "number" },
+    "criterios": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "criterio": { "type": "string" },
+          "puntos": { "type": "number" },
+          "maximo": { "type": "number" },
+          "evidencia": { "type": "string" },
+          "justificacion": { "type": "string" }
+        },
+        "required": ["criterio", "puntos", "maximo", "evidencia", "justificacion"]
+      }
+    },
+    "comentario_alumno": { "type": "string" },
+    "alertas": { "type": "array", "items": { "type": "string" } }
+  },
+  "required": ["nota", "nota_maxima", "criterios", "comentario_alumno", "alertas"]
+}

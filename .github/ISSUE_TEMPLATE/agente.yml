@@ -1,0 +1,38 @@
+name: Nuevo agente
+description: Guarda en el repo un agente corrector propio. Si ya existe uno con ese nombre, lo reemplaza.
+title: "Agente: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Un agente es **quién corrige y cómo trabaja**: su papel, su tono y las skills que usa siempre. Normalmente basta con el agente `corrector`; crea uno propio solo si tu forma de corregir es distinta. Lo que cambia de una práctica a otra va en una skill.
+
+        Al crear el issue, un workflow guarda el agente en `agentes/<nombre>.md`, hace commit y cierra el issue.
+  - type: input
+    id: nombre
+    attributes:
+      label: Nombre del agente
+      description: Corto, en minúsculas y con guiones.
+      placeholder: corrector-smr
+    validations:
+      required: true
+  - type: input
+    id: descripcion
+    attributes:
+      label: Qué hace
+      description: Una frase.
+    validations:
+      required: true
+  - type: input
+    id: skills
+    attributes:
+      label: Skills que usa siempre
+      description: Nombres de las carpetas de `skills/`, separados por comas. Conviene incluir `corregir-con-rubrica`.
+      placeholder: corregir-con-rubrica
+  - type: textarea
+    id: instrucciones
+    attributes:
+      label: Instrucciones del agente
+      description: Su papel, cómo debe corregir y qué tono usar con el alumno. El formato de la nota lo pone la app.
+    validations:
+      required: true

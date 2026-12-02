@@ -1,0 +1,4 @@
+- Funciona con números primos y compuestos mayores que 1 — 4 puntos
+- Trata bien 0, 1 y los negativos — 3 puntos
+- Muestra el resultado de 1, 2, 9 y 13 — 1 punto
+- Código claro: nombres, tipos declarados y sin repeticiones — 2 puntos

@@ -1,0 +1,77 @@
+name: Guardar skill o agente
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: write
+  issues: write
+
+# De uno en uno, para que dos guardados seguidos no choquen al hacer push.
+concurrency:
+  group: guardar-catalogo
+  cancel-in-progress: false
+
+jobs:
+  guardar:
+    # Solo issues de los formularios «Nueva skill» y «Nuevo agente», y de personas con acceso al repo.
+    if: >-
+      (startsWith(github.event.issue.body, '### Nombre de la skill') ||
+       startsWith(github.event.issue.body, '### Nombre del agente')) &&
+      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ISSUE: ${{ github.event.issue.number }}
+      RAMA: ${{ github.event.repository.default_branch }}
+      TIPO: ${{ startsWith(github.event.issue.body, '### Nombre de la skill') && 'skill' || 'agente' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # author_association no basta: en una organización, un miembro con solo lectura es MEMBER.
+      # Este workflow escribe en el repo, así que exige permiso de escritura real.
+      - name: Comprobar permiso de escritura
+        env:
+          AUTOR: ${{ github.event.issue.user.login }}
+        run: |
+          mkdir -p trabajo
+          permiso=$(gh api "repos/$GITHUB_REPOSITORY/collaborators/$AUTOR/permission" --jq .permission)
+          case "$permiso" in
+            admin|write) echo "Permiso de $AUTOR: $permiso" ;;
+            *) echo "Solo quien puede escribir en el repo guarda skills o agentes (permiso actual: $permiso)." > trabajo/error.txt; exit 1 ;;
+          esac
+
+      - name: Leer el formulario
+        run: python3 corrector/leer_issue.py "$TIPO" "$GITHUB_EVENT_PATH" trabajo
+
+      - name: Guardar en el repo
+        run: python3 corrector/guardar.py "$TIPO" trabajo
+
+      - name: Commit y push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add skills agentes
+          if git diff --cached --quiet; then
+            printf '\nNo había cambios: ya estaba igual en el repo.\n' >> trabajo/comentario.md
+          else
+            printf '\nIssue #%s\n' "$ISSUE" >> trabajo/commit.txt
+            git commit -F trabajo/commit.txt
+            git pull --rebase origin "$RAMA"
+            git push origin "HEAD:$RAMA"
+          fi
+
+      - name: Avisar y cerrar el issue
+        run: |
+          gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body-file trabajo/comentario.md
+          gh issue close "$ISSUE" --repo "$GITHUB_REPOSITORY" --reason completed
+
+      - name: Avisar del fallo
+        if: failure() || cancelled()
+        run: |
+          registro="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          python3 corrector/informe.py --fallo "No se ha podido guardar." trabajo/error.txt "$registro" > fallo.md \
+            || printf 'No se ha podido guardar.\n\nRegistro: %s\n' "$registro" > fallo.md
+          gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body-file fallo.md
