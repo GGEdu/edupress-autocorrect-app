@@ -45,8 +45,6 @@ Abre [la página de claves de NVIDIA](https://build.nvidia.com/settings/api-keys
 
 Abre [la página de secretos de este repo]({repo}/settings/secrets/actions/new). En **Name** escribe `IA_CLAVE`, en **Secret** pega la clave y pulsa **Add secret**.
 
-> Pega la clave solo ahí, nunca en un issue ni en un comentario. Los issues quedan a la vista (en un fork, de cualquiera) y en el historial. En la página de secretos queda cifrada y nadie puede volver a verla, ni siquiera tú: si la pierdes, crea otra.
-
 ### 3. Prueba con el ejemplo
 
 Abre [este formulario, ya relleno con un ejemplo]({enlace_ejemplo(repo)}), y pulsa **Create**. En unos minutos aparecerá la corrección como comentario del issue.

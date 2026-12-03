@@ -11,17 +11,16 @@ En los formularios, las skills y el agente se eligen en desplegables que se actu
 - **Nueva skill:** guarda en el repo cómo se corrige un tipo de práctica (revisar PHP, montaje de PC…). Un workflow la escribe en `skills/`, hace commit y cierra el issue.
 - **Nuevo agente:** lo mismo para un agente corrector propio, en `agentes/`.
 
-Todo corre en GitHub Actions del fork de cada docente, gratis dentro de los minutos de GitHub Free. La IA es cualquier API compatible con OpenAI: NVIDIA, Google Gemini, Cloudflare, Groq y OpenRouter tienen capa gratuita. La formación asociada («Prompt, skill, agente y pipeline») está en [GGEdu/edupress-autocorrect](https://github.com/GGEdu/edupress-autocorrect).
+Todo corre en GitHub Actions de la copia privada de cada docente, gratis dentro de los minutos de GitHub Free. La IA es cualquier API compatible con OpenAI: NVIDIA, Google Gemini, Cloudflare, Groq y OpenRouter tienen capa gratuita. La formación asociada («Prompt, skill, agente y pipeline») está en [GGEdu/edupress-autocorrect](https://github.com/GGEdu/edupress-autocorrect).
 
 ## Puesta en marcha (sin git)
 
 Todo se hace desde la web de GitHub.
 
-1. **Tu fork.** Abre la [página de fork](https://github.com/GGEdu/edupress-autocorrect-app/fork) y pulsa **Create fork**. Las prácticas, las entregas y las notas quedarán en ese repo, que es público como el original: usa siempre seudónimos.
-2. **Issues y Actions.** GitHub las apaga en los forks. En tu fork, marca **Issues** en *Settings → General → Features* y pulsa **I understand my workflows, go ahead and enable them** en la pestaña *Actions*.
-3. **Empieza aquí.** En *Actions → Primeros pasos → Run workflow*. En un minuto aparece en *Issues* el issue «Empieza aquí: configura la corrección», con enlaces directos a tu fork.
-4. **Clave de IA.** Sigue el issue: saca una clave gratuita en [build.nvidia.com](https://build.nvidia.com/settings/api-keys) y pégala en la página de secretos de tu repo con el nombre `IA_CLAVE`. La clave va solo ahí: nunca en un issue ni en un comentario, que quedan a la vista y en el historial. Un formulario no puede guardarla, porque los workflows no tienen permiso para crear secretos.
-5. **Prueba.** El issue trae un enlace al formulario «Nueva corrección» ya relleno con el ejemplo. Pulsa **Create** y en unos minutos aparece la nota. Si falla, el comentario explica por qué y enlaza al registro y, si falta la clave, a la página donde se crea.
+1. **Tu copia privada.** Abre la [página para crear tu copia](https://github.com/GGEdu/edupress-autocorrect-app/generate), marca **Private** y pulsa **Create repository**.
+2. **Empieza aquí.** En un minuto aparece en *Issues* el issue «Empieza aquí: configura la corrección», con enlaces directos a tu repo. Si no aparece, ve a *Actions → Primeros pasos → Run workflow*.
+3. **Clave de IA.** Sigue el issue: saca una clave gratuita en [build.nvidia.com](https://build.nvidia.com/settings/api-keys) y pégala en la página de secretos de tu repo con el nombre `IA_CLAVE`.
+4. **Prueba.** El issue trae un enlace al formulario «Nueva corrección» ya relleno con el ejemplo. Pulsa **Create** y en unos minutos aparece la nota. Si falla, el comentario explica por qué y enlaza al registro y, si falta la clave, a la página donde se crea.
 
 Por defecto se usa NVIDIA con `z-ai/glm-5.3-flash`. Para otro proveedor, crea en *Settings → Secrets and variables → Actions → Variables* las variables `IA_URL` e `IA_MODELO` con los valores de la tabla.
 
@@ -51,10 +50,6 @@ Los catálogos cambian a menudo: comprueba el nombre exacto del modelo en la lis
 3. En unos minutos aparece un issue «Corrección: <práctica>» con la tabla de notas y un comentario por alumno. Las notas en CSV (separado por `;`, con coma decimal, para Excel) están en el artefacto «notas» del registro de la ejecución.
 
 Se lee el texto de código, Markdown, texto plano, PDF con texto, Word (`.docx`) y OpenDocument (`.odt`). Las imágenes y los PDF escaneados no se leen. GitHub admite hasta 25 MB por fichero en la página de subida. Si subes dos cosas con el mismo nombre de alumno (`A07.php` y `A07.pdf`), se corrigen juntas como una entrega. Si vuelves a subir un fichero, se vuelve a corregir. Un ZIP dañado o protegido solo da error a su alumno. Para volver a corregir una práctica entera: *Actions → Corregir entregas subidas → Run workflow*. También puedes subir el enunciado, la solución o la rúbrica como PDF o Word (`enunciado.pdf`, `rubrica.docx`) a la carpeta de la práctica. Por defecto se corrigen 4 entregas a la vez; la variable `IA_PARALELO` lo cambia.
-
-## Datos del alumnado
-
-La entrega se envía al proveedor que elijas, y las entregas subidas quedan en el historial del fork, que es público: cualquiera puede verlas, igual que los issues con las notas y los registros de Actions. **Las capas gratuitas pueden usar lo que envías para entrenar o revisarlo con personas**: Google, por ejemplo, pide no enviar datos personales a su capa gratuita. Identifica al alumno con un código (A07), nunca con su nombre, también en los nombres de ficheros y carpetas (los ZIP de Moodle traen el nombre del alumno: renómbralos). Quita los datos personales de la entrega antes de subirla. Para trabajos de menores, valora un proveedor de pago con condiciones comerciales. La corrección es una propuesta: revísala antes de dar la nota.
 
 ## ¿Skill o agente?
 
@@ -116,4 +111,4 @@ python3 -m unittest discover tests
 1. ✅ Formularios de corrección, skill y agente; motor para cualquier API compatible con OpenAI.
 2. ✅ Prácticas con entregas subidas como ficheros, carpetas o ZIP, corregidas en paralelo.
 3. Pipelines: varios agentes en serie o en paralelo (por ejemplo, extraer las piezas → verificar → poner nota).
-4. ✅ Repo público: cada docente hace su fork.
+4. ✅ Repo público: cada docente crea su copia privada desde la plantilla.

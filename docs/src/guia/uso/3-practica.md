@@ -13,7 +13,7 @@ Una práctica por actividad, creada antes de subir sus entregas.
 
 ## Paso a paso
 
-1. En tu fork, **Issues → New issue → Nueva práctica**.
+1. **Issues → New issue → Nueva práctica**.
 2. Rellena los campos:
 
 | Campo | Qué poner |
@@ -50,6 +50,6 @@ La práctica queda en el repo, en `practicas/<nombre>/`, con una carpeta `entreg
 
 Vuelve a enviar el formulario con el **mismo nombre**. Se reemplazan el enunciado, la solución, la rúbrica, las skills y el agente. Las entregas ya subidas no se tocan.
 
-::: tip Enunciado o rúbrica en PDF o Word
-Si los tienes en un documento, también puedes subirlos a la carpeta de la práctica con los nombres `enunciado`, `solucion` o `rubrica` (`rubrica.pdf`, `enunciado.docx`). Si hay dos con el mismo nombre, gana el de texto que escribe el formulario.
-:::
+## Enunciado o rúbrica en PDF o Word
+
+Súbelos a la carpeta de la práctica con los nombres `enunciado`, `solucion` o `rubrica` (`rubrica.pdf`, `enunciado.docx`). Si hay dos con el mismo nombre, gana el de texto que escribe el formulario.

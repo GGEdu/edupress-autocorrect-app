@@ -15,12 +15,12 @@ No hace falta crear la práctica: todo va en el formulario. Para entregas en PDF
 
 ## Paso a paso
 
-1. En tu fork, **Issues → New issue → Nueva corrección**.
+1. **Issues → New issue → Nueva corrección**.
 2. Rellena los campos:
 
 | Campo | Qué poner |
 |---|---|
-| Alumno (seudónimo) | Un código, nunca el nombre: `A07` |
+| Alumno (seudónimo) | Un código: `A07` |
 | Skills de la práctica | Las que tocan, en el desplegable |
 | Agente | Déjalo en `corrector` |
 | Enunciado | Lo que se pidió |

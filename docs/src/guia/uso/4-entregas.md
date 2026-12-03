@@ -11,18 +11,16 @@ aside: true
 
 Las entregas se suben a la carpeta de la práctica, con el enlace que te dio el [paso 3](./3-practica). Cada subida se corrige sola.
 
-## Antes de subir: nombra cada entrega con un seudónimo
-
-El nombre del fichero, de la carpeta o del ZIP es lo que aparece como alumno en las notas. Usa un código (`A07`), nunca el nombre real, y quita los datos personales de dentro: portada, correo, DNI. Las descargas de Moodle traen el nombre del alumno; renómbralas antes de subirlas. Tu fork es público: lo que subas lo puede ver cualquiera.
-
 ## Paso a paso
 
-1. Abre el enlace del comentario de la práctica. En tu fork también se llega desde la pestaña **Code** → `practicas/<nombre>/entregas/` → **Add file → Upload files**.
+1. Abre el enlace del comentario de la práctica. También se llega desde la pestaña **Code** → `practicas/<nombre>/entregas/` → **Add file → Upload files**.
 2. Arrastra las entregas a la página.
 3. Pulsa **Commit changes**.
 4. Espera unos minutos: llega un issue nuevo con las notas. Lo verás en el [paso 5](./5-notas).
 
 ## Qué puedes subir
+
+El nombre del fichero, de la carpeta o del ZIP es el alumno en las notas.
 
 | Si la entrega es… | Súbela como | Alumno |
 |---|---|---|

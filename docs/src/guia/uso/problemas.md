@@ -27,8 +27,7 @@ Cuando algo no sale, la app avisa: en el propio issue si usaste un formulario, o
 
 ## Otros casos
 
-- **No está la pestaña Issues en tu fork.** *Settings → General → Features*, marca **Issues** ([paso 1](../instalacion/1-copia)).
-- **No llega nada tras crear un issue.** Comprueba que activaste las Actions de tu fork ([paso 1](../instalacion/1-copia)) y que en la pestaña **Actions** ha empezado una ejecución. Solo cuentan los issues tuyos o de colaboradores del fork, y para guardar skills, agentes o prácticas hace falta permiso de escritura.
+- **No llega nada tras crear un issue.** Comprueba en la pestaña **Actions** que la ejecución ha empezado. Solo cuentan los issues de personas con acceso al repo, y para guardar skills, agentes o prácticas hace falta permiso de escritura.
 - **No aparece el issue «Empieza aquí».** Pestaña **Actions** → **Primeros pasos** → **Run workflow**.
 - **Una skill nueva no sale en el desplegable.** Recarga la página del formulario. Si la subiste a mano, el nombre de su carpeta tiene que ir en minúsculas, con números y guiones.
 - **Los formularios no guardan.** Si la rama principal está protegida, permite que `github-actions[bot]` haga push.

@@ -17,7 +17,7 @@ Crea uno propio si tu forma de corregir es distinta: por ejemplo, un tono más c
 
 ## Paso a paso
 
-1. En tu fork, **Issues → New issue → Nuevo agente**.
+1. **Issues → New issue → Nuevo agente**.
 2. Rellena los campos:
 
 | Campo | Qué poner |

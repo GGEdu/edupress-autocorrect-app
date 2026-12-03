@@ -23,7 +23,7 @@ Haz una skill por **tipo de práctica**, no por asignatura: `revisar-php`, `mont
 
 ## Paso a paso
 
-1. En tu fork, **Issues → New issue → Nueva skill**.
+1. **Issues → New issue → Nueva skill**.
 2. Rellena los campos:
 
 | Campo | Qué poner | Ejemplo |
@@ -66,5 +66,3 @@ Un extracto de [`revisar-php`](https://github.com/GGEdu/edupress-autocorrect-app
 - `=` en lugar de `==` o `===` dentro de una condición.
 - Bucles que se pasan o se quedan cortos por uno (`<` frente a `<=`).
 ```
-
-Las skills siguen el formato estándar [Agent Skills](https://agentskills.io/) (`SKILL.md`), así que también sirven en Claude Code, Codex u opencode.

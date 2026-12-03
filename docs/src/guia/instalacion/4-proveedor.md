@@ -13,10 +13,10 @@ aside: true
 
 ## Paso a paso
 
-1. Saca una clave del proveedor (enlace de la columna **Clave**) y pégala en el secreto `IA_CLAVE` en lugar de la de NVIDIA: en tu fork, *Settings → Secrets and variables → Actions*, editar `IA_CLAVE`.
+1. Saca una clave del proveedor (enlace de la columna **Clave**) y pégala en el secreto `IA_CLAVE` en lugar de la de NVIDIA: *Settings → Secrets and variables → Actions*, editar `IA_CLAVE`.
 2. En la misma página, pestaña **Variables**, crea dos variables con los valores de la tabla:
    - `IA_URL`: la dirección de la API.
-   - `IA_MODELO`: el modelo.
+   - `IA_MODELO`: el modelo, con el nombre exacto que da el proveedor en su web.
 3. Repite la [corrección de prueba](./3-prueba).
 
 | Proveedor | `IA_URL` | `IA_MODELO` (ejemplo) | Gratis | Clave |
@@ -29,12 +29,6 @@ aside: true
 | Anthropic | `https://api.anthropic.com/v1` | `claude-haiku-5-5` | No | [Crear](https://platform.claude.com/settings/keys) |
 | OpenAI | `https://api.openai.com/v1` | `gpt-5-mini` | No | [Crear](https://platform.openai.com/api-keys) |
 
-Los catálogos cambian a menudo: comprueba el nombre exacto del modelo en la web del proveedor.
-
 ## Velocidad
 
 Por defecto se corrigen 4 entregas a la vez. Para cambiarlo, crea la variable `IA_PARALELO`: súbela si el proveedor aguanta más, bájala si responde con HTTP 429.
-
-::: warning Capas gratuitas y datos del alumnado
-Las capas gratuitas pueden usar lo que envías para entrenar o revisarlo con personas; Google, por ejemplo, pide no enviar datos personales a la de Gemini. Usa seudónimos y quita los datos personales de las entregas. Para trabajos de menores, valora un proveedor de pago con condiciones comerciales.
-:::
