@@ -10,7 +10,7 @@ aside: true
 # 3. Haz una corrección de prueba
 
 - **Necesitas:** la clave guardada como `IA_CLAVE`.
-- **Tiempo:** dos minutos.
+- **Tiempo:** unos minutos.
 
 El repo trae un ejemplo completo: una práctica de PHP (una función que dice si un número es primo) con su enunciado, su solución, su rúbrica y la entrega de un alumno ficticio, `A99`.
 
@@ -19,7 +19,7 @@ El repo trae un ejemplo completo: una práctica de PHP (una función que dice si
 1. En el issue «Empieza aquí», abre el enlace **este formulario, ya relleno con un ejemplo**. Se abre el formulario «Nueva corrección» con todos los textos escritos.
 2. Pulsa **Create**.
 3. El issue recibe la reacción 👀: la corrección está en marcha.
-4. En uno o dos minutos aparece un comentario con la nota.
+4. En unos minutos aparece un comentario con la nota.
 
 ## Qué tienes que ver
 
@@ -46,6 +46,7 @@ El comentario explica el motivo y enlaza al registro de la ejecución. Los más 
 | Falta la clave de IA | Repite el [paso 2](./2-clave): el nombre tiene que ser exactamente `IA_CLAVE` |
 | El proveedor rechaza la clave | La clave está mal copiada o caducada. Crea otra y reemplaza el secreto |
 | El proveedor ha limitado las peticiones (HTTP 429) | Espera unos minutos y vuelve a probar |
+| No se pudo hablar con … TimeoutError | El modelo tardó más de 5 minutos en responder, tres veces seguidas. Vuelve a probar más tarde o usa otro modelo ([paso 4](./4-proveedor)) |
 
 Para volver a probar, crea el issue de nuevo desde el mismo enlace.
 

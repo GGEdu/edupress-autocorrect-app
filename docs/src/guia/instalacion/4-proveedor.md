@@ -21,7 +21,7 @@ aside: true
 
 | Proveedor | `IA_URL` | `IA_MODELO` (ejemplo) | Gratis |
 |---|---|---|---|
-| NVIDIA (por defecto) | `https://integrate.api.nvidia.com/v1` | `mistralai/mistral-large-4-1t-a52b` | ~40 peticiones/min |
+| NVIDIA (por defecto) | `https://integrate.api.nvidia.com/v1` | `z-ai/glm-5.3-flash` | ~40 peticiones/min |
 | Google Gemini | `https://generativelanguage.googleapis.com/v1beta/openai` | `gemini-2.5-flash-lite` | Con límites por modelo |
 | Cloudflare Workers AI | `https://api.cloudflare.com/client/v4/accounts/<ID>/ai/v1` | `@cf/meta/llama-3.3-70b-instruct-fp8-fast` | 10.000 *neurons*/día |
 | Groq | `https://api.groq.com/openai/v1` | `llama-3.3-70b-versatile` | Con límites |

@@ -31,4 +31,4 @@ No hace falta crear la práctica: todo va en el formulario. Para entregas en PDF
 
 3. Pulsa **Create**.
 
-En uno o dos minutos aparece **un comentario en el mismo issue** con la nota por criterio, el comentario para el alumno y las alertas, igual que en el [paso 5](./5-notas). El issue queda abierto; ciérralo cuando la hayas revisado.
+En unos minutos aparece **un comentario en el mismo issue** con la nota por criterio, el comentario para el alumno y las alertas, igual que en el [paso 5](./5-notas). El issue queda abierto; ciérralo cuando la hayas revisado.

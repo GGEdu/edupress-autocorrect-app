@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Pega el texto de cada apartado. Al crear el issue, un workflow corrige la entrega y publica el resultado como comentario en uno o dos minutos.
+        Pega el texto de cada apartado. Al crear el issue, un workflow corrige la entrega y publica el resultado como comentario en unos minutos.
 
         **Datos del alumnado:** la entrega se envía al proveedor de IA que hayas configurado. Identifica al alumno con un código, nunca con su nombre, y quita de la entrega cualquier dato personal.
   - type: input

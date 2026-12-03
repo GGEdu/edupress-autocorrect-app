@@ -49,7 +49,7 @@ Abre [la página de secretos de este repo]({repo}/settings/secrets/actions/new).
 
 ### 3. Prueba con el ejemplo
 
-Abre [este formulario, ya relleno con un ejemplo]({enlace_ejemplo(repo)}), y pulsa **Create**. En uno o dos minutos aparecerá la corrección como comentario del issue.
+Abre [este formulario, ya relleno con un ejemplo]({enlace_ejemplo(repo)}), y pulsa **Create**. En unos minutos aparecerá la corrección como comentario del issue.
 
 ### Y después
 

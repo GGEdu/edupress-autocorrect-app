@@ -20,9 +20,9 @@ Todo se hace desde la web de GitHub.
 1. **Tu copia privada.** Pulsa el botón verde **Use this template → Create a new repository** y elige **Private**. Las entregas quedarán en los issues de ese repo.
 2. **Empieza aquí.** En un minuto aparece en *Issues* un issue «Empieza aquí: configura la corrección», con enlaces directos a tu repo. Si no aparece, ve a *Actions → Primeros pasos → Run workflow*.
 3. **Clave de IA.** Sigue el issue: saca una clave gratuita en [build.nvidia.com](https://build.nvidia.com/) y pégala en la página de secretos de tu repo con el nombre `IA_CLAVE`. La clave va solo ahí: nunca en un issue ni en un comentario, que quedan a la vista y en el historial. Un formulario no puede guardarla, porque los workflows no tienen permiso para crear secretos.
-4. **Prueba.** El issue trae un enlace al formulario «Nueva corrección» ya relleno con el ejemplo. Pulsa **Create** y en uno o dos minutos aparece la nota. Si falla, el comentario explica por qué y enlaza al registro y, si falta la clave, a la página donde se crea.
+4. **Prueba.** El issue trae un enlace al formulario «Nueva corrección» ya relleno con el ejemplo. Pulsa **Create** y en unos minutos aparece la nota. Si falla, el comentario explica por qué y enlaza al registro y, si falta la clave, a la página donde se crea.
 
-Por defecto se usa NVIDIA con `mistralai/mistral-large-4-1t-a52b`. Para otro proveedor, crea en *Settings → Secrets and variables → Actions → Variables* las variables `IA_URL` e `IA_MODELO` con los valores de la tabla.
+Por defecto se usa NVIDIA con `z-ai/glm-5.3-flash`. Para otro proveedor, crea en *Settings → Secrets and variables → Actions → Variables* las variables `IA_URL` e `IA_MODELO` con los valores de la tabla.
 
 Si proteges la rama principal contra pushes, los formularios de skill y de agente no podrán guardar: permite que `github-actions[bot]` haga push.
 
@@ -30,7 +30,7 @@ Si proteges la rama principal contra pushes, los formularios de skill y de agent
 
 | Proveedor | `IA_URL` | `IA_MODELO` (ejemplo) | Gratis | Clave |
 |---|---|---|---|---|
-| NVIDIA (por defecto) | `https://integrate.api.nvidia.com/v1` | `mistralai/mistral-large-4-1t-a52b`, `z-ai/glm-5.3-flash` | ~40 peticiones/min | [build.nvidia.com](https://build.nvidia.com/) |
+| NVIDIA (por defecto) | `https://integrate.api.nvidia.com/v1` | `z-ai/glm-5.3-flash`, `mistralai/mistral-large-4-1t-a52b` (más lento) | ~40 peticiones/min | [build.nvidia.com](https://build.nvidia.com/) |
 | Google Gemini | `https://generativelanguage.googleapis.com/v1beta/openai` | `gemini-2.5-flash-lite` | Con límites por modelo | [AI Studio](https://aistudio.google.com/) |
 | Cloudflare Workers AI | `https://api.cloudflare.com/client/v4/accounts/<ID>/ai/v1` | `@cf/meta/llama-3.3-70b-instruct-fp8-fast` | 10.000 *neurons*/día | [Cloudflare](https://dash.cloudflare.com/) |
 | Groq | `https://api.groq.com/openai/v1` | `llama-3.3-70b-versatile` | Con límites | [console.groq.com](https://console.groq.com/) |

@@ -23,7 +23,7 @@ import resultado
 
 RAIZ = Path(__file__).resolve().parent.parent
 URL_POR_DEFECTO = "https://integrate.api.nvidia.com/v1"
-MODELO_POR_DEFECTO = "mistralai/mistral-large-4-1t-a52b"
+MODELO_POR_DEFECTO = "z-ai/glm-5.3-flash"
 
 
 class ErrorCorreccion(Exception):

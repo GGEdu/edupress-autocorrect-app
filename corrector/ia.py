@@ -14,6 +14,9 @@ import urllib.request
 from dataclasses import dataclass
 
 REINTENTABLES = (429, 500, 502, 503, 504)
+# Segundos que se espera una respuesta. En las capas gratuitas, una corrección de varios miles de
+# tokens tarda a veces más de dos minutos (probado con NVIDIA el 2026-12-02): con 120 s se perdían.
+ESPERA_MAXIMA = 300
 
 
 class ErrorIA(Exception):
@@ -75,7 +78,7 @@ def _texto(datos: dict) -> str:
 
 
 def pedir(url_base: str, clave: str, modelo: str, mensajes: list[dict], *,
-          intentos: int = 3, timeout: float = 120, esperar=time.sleep) -> Respuesta:
+          intentos: int = 3, timeout: float = ESPERA_MAXIMA, esperar=time.sleep) -> Respuesta:
     """Una petición de chat. Reintenta 429, 5xx, cortes de red y respuestas que no son JSON.
     Si el proveedor no admite el modo JSON, repite sin él (eso no cuenta como intento)."""
     url = url_base.rstrip("/") + "/chat/completions"

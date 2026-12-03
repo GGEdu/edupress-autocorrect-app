@@ -17,6 +17,7 @@ Cuando algo no sale, la app avisa: en el propio issue si usaste un formulario, o
 | El proveedor rechaza la clave (HTTP 401 o 403) | La clave está mal copiada o caducada: crea otra y reemplaza `IA_CLAVE` |
 | El proveedor no encuentra el modelo (HTTP 404) | Revisa `IA_URL` e `IA_MODELO` ([proveedores](../instalacion/4-proveedor)) |
 | El proveedor ha limitado las peticiones (HTTP 429) | Se acabó la cuota gratuita o hay demasiadas seguidas. Espera, cambia de modelo o baja `IA_PARALELO` |
+| No se pudo hablar con … TimeoutError | El modelo tardó más de 5 minutos en responder en los tres intentos: la capa gratuita va lenta. Vuelve a corregir más tarde (en una práctica, *Actions → Corregir entregas subidas → Run workflow*) o usa otro modelo |
 | Faltan apartados del formulario | Vuelve a crear el issue con todos los campos obligatorios |
 | No existe la skill o el agente | Créalo antes con su formulario ([paso 1](./1-skills), [paso 2](./2-agente)) |
 | No sirve como nombre | Usa letras, números y guiones |
