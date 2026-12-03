@@ -1,8 +1,8 @@
 name: Primeros pasos
 
 # Abre una vez el issue «Empieza aquí» con los enlaces de configuración del repo.
-# Corre en cada push a la rama principal (también en el primer commit de un repo
-# creado con «Use this template»), pero solo crea el issue si no existe.
+# Corre en cada push a la rama principal y a mano (Run workflow), que es como se
+# lanza en un fork recién creado. Solo crea el issue si no existe.
 on:
   push:
   workflow_dispatch:

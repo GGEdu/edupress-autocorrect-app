@@ -9,7 +9,7 @@ aside: true
 
 # El recorrido
 
-Corregir una práctica son cinco pasos, siempre en este orden. Los formularios están en la pestaña **Issues** de tu repo → **New issue**.
+Corregir una práctica son cinco pasos, siempre en este orden. Los formularios están en tu fork, pestaña **Issues** → **New issue**.
 
 1. **[Sube tus skills](./1-skills)** con el formulario **Nueva skill**. Explicas cómo se corrige un tipo de práctica. Una vez por tipo de práctica.
 2. **[Crea tu agente](./2-agente)** con el formulario **Nuevo agente**. Opcional: cambia quién corrige o con qué tono. Casi nunca hace falta.

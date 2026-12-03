@@ -1,37 +1,30 @@
 ---
 layout: doc
-title: "1. Crea tu copia del repo"
-description: Primer paso de la instalación - tu copia privada del repo, desde la web de GitHub.
+title: "1. Haz tu fork del repo"
+description: Primer paso de la instalación - tu fork del repo, con las Issues y las Actions activadas.
 sidebar: true
 outline: [2, 3]
 aside: true
 ---
 
-# 1. Crea tu copia del repo
+# 1. Haz tu fork del repo
 
-- **Necesitas:** una cuenta de GitHub y acceso al repo original de EduPress Autocorrect.
-- **Tiempo:** dos minutos.
-
-Todo lo que corrijas quedará en tu copia: las prácticas, las entregas y las notas. Por eso tiene que ser **privada**.
+Tu fork es tu copia del repo: en él se guardan tus skills, tus prácticas, las entregas y las notas.
 
 ## Paso a paso
 
-1. Abre el repo original en GitHub.
-2. Pulsa el botón verde **Use this template** y elige **Create a new repository**.
-3. Ponle un nombre, por ejemplo `correccion-daw1`.
-4. Marca **Private**.
-5. Pulsa **Create repository**.
+1. Abre [la página de fork del repo](https://github.com/GGEdu/edupress-autocorrect-app/fork).
+2. En **Repository name** ponle un nombre, por ejemplo `correccion`, y pulsa **Create fork**.
+3. Activa las Issues: en tu fork, *Settings → General → Features*, marca **Issues**.
+4. Activa las Actions: en la pestaña **Actions**, pulsa **I understand my workflows, go ahead and enable them**.
+5. Crea el issue de bienvenida: en **Actions**, elige **Primeros pasos** en la lista de la izquierda, pulsa **Run workflow** y confirma con el botón verde **Run workflow**.
 
-::: tip Si no ves el botón «Use this template»
-El botón solo aparece si el repo original está marcado como plantilla y tienes acceso a él. Pide al propietario que te invite o que lo marque como plantilla.
-:::
+GitHub crea los forks con las Issues y las Actions apagadas. Sin las Issues no hay formularios, y sin las Actions no se corrige nada.
 
 ## Comprueba que ha ido bien
 
-En un minuto aparece en la pestaña **Issues** de tu copia un issue llamado **«Empieza aquí: configura la corrección»**. Es la guía de los dos pasos siguientes, con enlaces que llevan directamente a las páginas de tu repo.
+En un minuto aparece en la pestaña **Issues** de tu fork el issue **«Empieza aquí: configura la corrección»**. Trae los enlaces a las páginas de tu fork que usan los pasos 2 y 3.
 
-Si no aparece en un par de minutos: pestaña **Actions** → **Primeros pasos** → **Run workflow**.
-
-::: info Si proteges la rama principal
-Los formularios guardan las skills y las prácticas en el repo. Si activas una protección de rama que impida los pushes, permite que `github-actions[bot]` haga push o no podrán guardar.
+::: warning Tu fork es público
+El fork de un repo público es público, y GitHub no deja hacerlo privado. Cualquiera puede ver las entregas que subas, los issues con las notas y los registros de Actions, con el CSV de notas. Nombra cada entrega con un código (`A07`), nunca con el nombre del alumno, y quita los datos personales antes de subirla.
 :::

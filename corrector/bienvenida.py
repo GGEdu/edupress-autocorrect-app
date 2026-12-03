@@ -39,13 +39,13 @@ def texto(repo: str) -> str:
 
 ### 1. Consigue una clave gratuita
 
-Entra en [build.nvidia.com](https://build.nvidia.com/), inicia sesión o crea una cuenta, y pulsa **Get API Key**. Copia la clave: empieza por `nvapi-`.
+Abre [la página de claves de NVIDIA](https://build.nvidia.com/settings/api-keys), inicia sesión o crea una cuenta, y genera una clave. Cópiala: empieza por `nvapi-`.
 
 ### 2. Guárdala en tu repo
 
 Abre [la página de secretos de este repo]({repo}/settings/secrets/actions/new). En **Name** escribe `IA_CLAVE`, en **Secret** pega la clave y pulsa **Add secret**.
 
-> Pega la clave solo ahí, nunca en un issue ni en un comentario. Los issues los ve todo el que tiene acceso al repo y quedan en el historial. En la página de secretos queda cifrada y nadie puede volver a verla, ni siquiera tú: si la pierdes, crea otra.
+> Pega la clave solo ahí, nunca en un issue ni en un comentario. Los issues quedan a la vista (en un fork, de cualquiera) y en el historial. En la página de secretos queda cifrada y nadie puede volver a verla, ni siquiera tú: si la pierdes, crea otra.
 
 ### 3. Prueba con el ejemplo
 

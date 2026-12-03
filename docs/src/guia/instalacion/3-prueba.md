@@ -9,10 +9,7 @@ aside: true
 
 # 3. Haz una corrección de prueba
 
-- **Necesitas:** la clave guardada como `IA_CLAVE`.
-- **Tiempo:** unos minutos.
-
-El repo trae un ejemplo completo: una práctica de PHP (una función que dice si un número es primo) con su enunciado, su solución, su rúbrica y la entrega de un alumno ficticio, `A99`.
+El repo trae un ejemplo completo, [`ejemplos/primo`](https://github.com/GGEdu/edupress-autocorrect-app/tree/main/ejemplos/primo): una práctica de PHP (una función que dice si un número es primo) con su enunciado, su solución, su rúbrica y la entrega de un alumno ficticio, `A99`.
 
 ## Paso a paso
 

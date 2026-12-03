@@ -9,24 +9,21 @@ aside: true
 
 # 1. Sube tus skills
 
-- **Formulario:** Nueva skill.
-- **Cuándo:** una vez por cada tipo de práctica que corrijas. Si ya existe la skill que necesitas, salta al [paso 3](./3-practica).
-
 Una **skill** explica cómo se corrige un tipo de práctica: qué hay que comprobar, en qué orden, qué errores son típicos y qué no hay que penalizar. La IA la sigue en cada corrección de ese tipo.
 
-Haz una skill por **tipo de práctica**, no por asignatura: `revisar-php`, `montaje-pc`, `redes-subnetting`. Un tipo sirve a varias asignaturas, y una asignatura tiene varios tipos. La rúbrica no va aquí: va en cada práctica.
+Haz una skill por **tipo de práctica**, no por asignatura: `revisar-php`, `montaje-pc`, `redes-subnetting`. Un tipo sirve a varias asignaturas, y una asignatura tiene varios tipos. La rúbrica no va aquí: va en cada práctica. Si ya existe la skill que necesitas, salta al [paso 3](./3-practica).
 
 ## Las que ya vienen
 
 | Skill | Para qué |
 |---|---|
-| `corregir-con-rubrica` | Puntuar criterio a criterio con la rúbrica. Se aplica siempre, en todas las correcciones |
-| `revisar-php` | Prácticas de programación en PHP |
-| `montaje-pc` | Prácticas de montaje de equipos, con una tabla de compatibilidades |
+| [`corregir-con-rubrica`](https://github.com/GGEdu/edupress-autocorrect-app/blob/main/skills/corregir-con-rubrica/SKILL.md) | Puntuar criterio a criterio con la rúbrica. Se aplica siempre, en todas las correcciones |
+| [`revisar-php`](https://github.com/GGEdu/edupress-autocorrect-app/blob/main/skills/revisar-php/SKILL.md) | Prácticas de programación en PHP |
+| [`montaje-pc`](https://github.com/GGEdu/edupress-autocorrect-app/blob/main/skills/montaje-pc/SKILL.md) | Prácticas de montaje de equipos, con una tabla de compatibilidades |
 
 ## Paso a paso
 
-1. **Issues → New issue → Nueva skill**.
+1. En tu fork, **Issues → New issue → Nueva skill**.
 2. Rellena los campos:
 
 | Campo | Qué poner | Ejemplo |
@@ -54,7 +51,7 @@ Vuelve a enviar el formulario con el **mismo nombre**. Se reemplazan sus instruc
 
 ## Un ejemplo de instrucciones
 
-Un extracto de `revisar-php`:
+Un extracto de [`revisar-php`](https://github.com/GGEdu/edupress-autocorrect-app/blob/main/skills/revisar-php/SKILL.md):
 
 ```md
 ## Qué comprobar

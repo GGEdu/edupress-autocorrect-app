@@ -11,16 +11,17 @@ En los formularios, las skills y el agente se eligen en desplegables que se actu
 - **Nueva skill:** guarda en el repo cómo se corrige un tipo de práctica (revisar PHP, montaje de PC…). Un workflow la escribe en `skills/`, hace commit y cierra el issue.
 - **Nuevo agente:** lo mismo para un agente corrector propio, en `agentes/`.
 
-Todo corre en GitHub Actions del repo privado de cada docente, gratis dentro de los minutos de GitHub Free. La IA es cualquier API compatible con OpenAI: NVIDIA, Google Gemini, Cloudflare, Groq y OpenRouter tienen capa gratuita. La formación asociada («Prompt, skill, agente y pipeline») está en [GGEdu/edupress-autocorrect](https://github.com/GGEdu/edupress-autocorrect).
+Todo corre en GitHub Actions del fork de cada docente, gratis dentro de los minutos de GitHub Free. La IA es cualquier API compatible con OpenAI: NVIDIA, Google Gemini, Cloudflare, Groq y OpenRouter tienen capa gratuita. La formación asociada («Prompt, skill, agente y pipeline») está en [GGEdu/edupress-autocorrect](https://github.com/GGEdu/edupress-autocorrect).
 
-## Puesta en marcha (10 minutos, sin git)
+## Puesta en marcha (sin git)
 
 Todo se hace desde la web de GitHub.
 
-1. **Tu copia privada.** Pulsa el botón verde **Use this template → Create a new repository** y elige **Private**. Las entregas quedarán en los issues de ese repo.
-2. **Empieza aquí.** En un minuto aparece en *Issues* un issue «Empieza aquí: configura la corrección», con enlaces directos a tu repo. Si no aparece, ve a *Actions → Primeros pasos → Run workflow*.
-3. **Clave de IA.** Sigue el issue: saca una clave gratuita en [build.nvidia.com](https://build.nvidia.com/) y pégala en la página de secretos de tu repo con el nombre `IA_CLAVE`. La clave va solo ahí: nunca en un issue ni en un comentario, que quedan a la vista y en el historial. Un formulario no puede guardarla, porque los workflows no tienen permiso para crear secretos.
-4. **Prueba.** El issue trae un enlace al formulario «Nueva corrección» ya relleno con el ejemplo. Pulsa **Create** y en unos minutos aparece la nota. Si falla, el comentario explica por qué y enlaza al registro y, si falta la clave, a la página donde se crea.
+1. **Tu fork.** Abre la [página de fork](https://github.com/GGEdu/edupress-autocorrect-app/fork) y pulsa **Create fork**. Las prácticas, las entregas y las notas quedarán en ese repo, que es público como el original: usa siempre seudónimos.
+2. **Issues y Actions.** GitHub las apaga en los forks. En tu fork, marca **Issues** en *Settings → General → Features* y pulsa **I understand my workflows, go ahead and enable them** en la pestaña *Actions*.
+3. **Empieza aquí.** En *Actions → Primeros pasos → Run workflow*. En un minuto aparece en *Issues* el issue «Empieza aquí: configura la corrección», con enlaces directos a tu fork.
+4. **Clave de IA.** Sigue el issue: saca una clave gratuita en [build.nvidia.com](https://build.nvidia.com/settings/api-keys) y pégala en la página de secretos de tu repo con el nombre `IA_CLAVE`. La clave va solo ahí: nunca en un issue ni en un comentario, que quedan a la vista y en el historial. Un formulario no puede guardarla, porque los workflows no tienen permiso para crear secretos.
+5. **Prueba.** El issue trae un enlace al formulario «Nueva corrección» ya relleno con el ejemplo. Pulsa **Create** y en unos minutos aparece la nota. Si falla, el comentario explica por qué y enlaza al registro y, si falta la clave, a la página donde se crea.
 
 Por defecto se usa NVIDIA con `z-ai/glm-5.3-flash`. Para otro proveedor, crea en *Settings → Secrets and variables → Actions → Variables* las variables `IA_URL` e `IA_MODELO` con los valores de la tabla.
 
@@ -30,13 +31,13 @@ Si proteges la rama principal contra pushes, los formularios de skill y de agent
 
 | Proveedor | `IA_URL` | `IA_MODELO` (ejemplo) | Gratis | Clave |
 |---|---|---|---|---|
-| NVIDIA (por defecto) | `https://integrate.api.nvidia.com/v1` | `z-ai/glm-5.3-flash`, `mistralai/mistral-large-4-1t-a52b` (más lento) | ~40 peticiones/min | [build.nvidia.com](https://build.nvidia.com/) |
-| Google Gemini | `https://generativelanguage.googleapis.com/v1beta/openai` | `gemini-2.5-flash-lite` | Con límites por modelo | [AI Studio](https://aistudio.google.com/) |
-| Cloudflare Workers AI | `https://api.cloudflare.com/client/v4/accounts/<ID>/ai/v1` | `@cf/meta/llama-3.3-70b-instruct-fp8-fast` | 10.000 *neurons*/día | [Cloudflare](https://dash.cloudflare.com/) |
-| Groq | `https://api.groq.com/openai/v1` | `llama-3.3-70b-versatile` | Con límites | [console.groq.com](https://console.groq.com/) |
-| OpenRouter | `https://openrouter.ai/api/v1` | modelos terminados en `:free` | 50 peticiones/día | [openrouter.ai](https://openrouter.ai/) |
-| Anthropic (de pago) | `https://api.anthropic.com/v1` | `claude-haiku-5-5` | No | [platform.claude.com](https://platform.claude.com/) |
-| OpenAI (de pago) | `https://api.openai.com/v1` | `gpt-5-mini` | No | [platform.openai.com](https://platform.openai.com/) |
+| NVIDIA (por defecto) | `https://integrate.api.nvidia.com/v1` | `z-ai/glm-5.3-flash`, `mistralai/mistral-large-4-1t-a52b` (más lento) | ~40 peticiones/min | [build.nvidia.com](https://build.nvidia.com/settings/api-keys) |
+| Google Gemini | `https://generativelanguage.googleapis.com/v1beta/openai` | `gemini-2.5-flash-lite` | Con límites por modelo | [AI Studio](https://aistudio.google.com/apikey) |
+| Cloudflare Workers AI | `https://api.cloudflare.com/client/v4/accounts/<ID>/ai/v1` | `@cf/meta/llama-3.3-70b-instruct-fp8-fast` | 10.000 *neurons*/día | [Cloudflare](https://dash.cloudflare.com/profile/api-tokens) |
+| Groq | `https://api.groq.com/openai/v1` | `llama-3.3-70b-versatile` | Con límites | [console.groq.com](https://console.groq.com/keys) |
+| OpenRouter | `https://openrouter.ai/api/v1` | modelos terminados en `:free` | 50 peticiones/día | [openrouter.ai](https://openrouter.ai/keys) |
+| Anthropic (de pago) | `https://api.anthropic.com/v1` | `claude-haiku-5-5` | No | [platform.claude.com](https://platform.claude.com/settings/keys) |
+| OpenAI (de pago) | `https://api.openai.com/v1` | `gpt-5-mini` | No | [platform.openai.com](https://platform.openai.com/api-keys) |
 
 Los catálogos cambian a menudo: comprueba el nombre exacto del modelo en la lista del proveedor. Cada corrección es una sola petición.
 
@@ -53,7 +54,7 @@ Se lee el texto de código, Markdown, texto plano, PDF con texto, Word (`.docx`)
 
 ## Datos del alumnado
 
-La entrega se envía al proveedor que elijas, y las entregas subidas quedan en el historial del repo privado. **Las capas gratuitas pueden usar lo que envías para entrenar o revisarlo con personas**: Google, por ejemplo, pide no enviar datos personales a su capa gratuita. Identifica al alumno con un código (A07), nunca con su nombre, también en los nombres de ficheros y carpetas (los ZIP de Moodle traen el nombre del alumno: renómbralos). Quita los datos personales de la entrega antes de subirla. Para trabajos de menores, valora un proveedor de pago con condiciones comerciales. La corrección es una propuesta: revísala antes de dar la nota.
+La entrega se envía al proveedor que elijas, y las entregas subidas quedan en el historial del fork, que es público: cualquiera puede verlas, igual que los issues con las notas y los registros de Actions. **Las capas gratuitas pueden usar lo que envías para entrenar o revisarlo con personas**: Google, por ejemplo, pide no enviar datos personales a su capa gratuita. Identifica al alumno con un código (A07), nunca con su nombre, también en los nombres de ficheros y carpetas (los ZIP de Moodle traen el nombre del alumno: renómbralos). Quita los datos personales de la entrega antes de subirla. Para trabajos de menores, valora un proveedor de pago con condiciones comerciales. La corrección es una propuesta: revísala antes de dar la nota.
 
 ## ¿Skill o agente?
 
@@ -84,7 +85,7 @@ Subida a practicas/<p>/entregas/ → .github/workflows/corregir-entregas.yml
 
 Issue «Nueva skill» / «Nuevo agente» / «Nueva práctica» → .github/workflows/guardar.yml
   corrector/guardar.py      skills/<nombre>/, agentes/<nombre>.md o practicas/<nombre>/ → commit y push → cierra el issue
-Push a la rama principal → .github/workflows/primeros-pasos.yml
+Run workflow o push a la rama principal → .github/workflows/primeros-pasos.yml
   corrector/bienvenida.py   issue «Empieza aquí» con enlaces directos (solo si no existe)
 Push a docs/ en main (solo en el repo original) → .github/workflows/docs.yml
   VitePress con la plantilla EduPress → GitHub Pages
@@ -115,4 +116,4 @@ python3 -m unittest discover tests
 1. ✅ Formularios de corrección, skill y agente; motor para cualquier API compatible con OpenAI.
 2. ✅ Prácticas con entregas subidas como ficheros, carpetas o ZIP, corregidas en paralelo.
 3. Pipelines: varios agentes en serie o en paralelo (por ejemplo, extraer las piezas → verificar → poner nota).
-4. Plantilla pública para que otros docentes la usen.
+4. ✅ Repo público: cada docente hace su fork.

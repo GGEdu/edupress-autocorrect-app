@@ -19,7 +19,7 @@ hero:
 features:
   - icon: 🛠️
     title: "1. Instala"
-    details: Crea tu copia privada del repo y pon una clave de IA gratuita. Diez minutos, todo desde la web de GitHub.
+    details: Haz un fork del repo y pon una clave de IA gratuita, todo desde la web de GitHub.
     link: /guia/instalacion/1-copia
   - icon: 🧩
     title: "2. Prepara"

@@ -9,8 +9,7 @@ aside: true
 
 # 2. Crea tu agente (opcional)
 
-- **Formulario:** Nuevo agente.
-- **Cuándo:** casi nunca. El agente `corrector`, que viene con el repo, sirve para la mayoría de las prácticas. Si no tienes una razón concreta, salta al [paso 3](./3-practica).
+**Casi nunca hace falta.** El agente `corrector`, que viene con el repo, sirve para la mayoría de las prácticas. Si no tienes una razón concreta, salta al [paso 3](./3-practica).
 
 El **agente** es quién corrige y cómo trabaja: su papel, su tono con el alumnado y las skills que aplica siempre. Lo que cambia de una práctica a otra no va aquí: va en una [skill](./1-skills).
 
@@ -18,7 +17,7 @@ Crea uno propio si tu forma de corregir es distinta: por ejemplo, un tono más c
 
 ## Paso a paso
 
-1. **Issues → New issue → Nuevo agente**.
+1. En tu fork, **Issues → New issue → Nuevo agente**.
 2. Rellena los campos:
 
 | Campo | Qué poner |
@@ -38,7 +37,7 @@ El agente queda guardado en `agentes/<nombre>.md`, aparece en el desplegable «A
 
 ## El agente que viene
 
-Las instrucciones de `corrector`, como modelo para escribir las tuyas:
+Las instrucciones de [`corrector`](https://github.com/GGEdu/edupress-autocorrect-app/blob/main/agentes/corrector.md), como modelo para escribir las tuyas:
 
 ```md
 Eres un corrector de actividades de Formación Profesional. Tu trabajo es puntuar

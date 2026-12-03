@@ -9,12 +9,11 @@ aside: true
 
 # 3. Crea la práctica
 
-- **Formulario:** Nueva práctica.
-- **Cuándo:** una vez por actividad, antes de subir sus entregas.
+Una práctica por actividad, creada antes de subir sus entregas.
 
 ## Paso a paso
 
-1. **Issues → New issue → Nueva práctica**.
+1. En tu fork, **Issues → New issue → Nueva práctica**.
 2. Rellena los campos:
 
 | Campo | Qué poner |

@@ -9,7 +9,7 @@ aside: true
 
 # 5. Revisa las notas
 
-**Dónde:** en un issue nuevo, **«Corrección: `<práctica>` (N entrega(s))»**, que aparece tras cada subida.
+Tras cada subida aparece en tu fork un issue nuevo, **«Corrección: `<práctica>` (N entrega(s))»**.
 
 ## El issue de resultados
 
