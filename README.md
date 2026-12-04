@@ -51,10 +51,12 @@ Los catálogos cambian a menudo: comprueba el nombre exacto del modelo en la lis
 
 Se lee el texto de código, Markdown, texto plano, PDF con texto, Word (`.docx`) y OpenDocument (`.odt`). Las imágenes y los PDF escaneados no se leen. GitHub admite hasta 25 MB por fichero en la página de subida. Si subes dos cosas con el mismo nombre de alumno (`A07.php` y `A07.pdf`), se corrigen juntas como una entrega. Si vuelves a subir un fichero, se vuelve a corregir. Un ZIP dañado o protegido solo da error a su alumno. Para volver a corregir una práctica entera: *Actions → Corregir entregas subidas → Run workflow*. También puedes subir el enunciado, la solución o la rúbrica como PDF o Word (`enunciado.pdf`, `rubrica.docx`) a la carpeta de la práctica. Por defecto se corrigen 4 entregas a la vez; la variable `IA_PARALELO` lo cambia.
 
+**Varios agentes.** En «Nueva práctica» puedes marcar varios agentes (por ejemplo, `corrector`, uno más estricto y otro más flexible). Cada entrega se corrige con todos a la vez y el issue publica su consenso: la mediana de cada criterio, con una alerta cuando los agentes se separan la mitad del máximo de un criterio o más. El tope es de 5 agentes por práctica (variable `IA_AGENTES_MAX`); cada agente es una petición más por entrega.
+
 ## ¿Skill o agente?
 
 - **Skill: cómo se corrige un tipo de práctica.** Qué comprobar, en qué orden y qué errores son típicos. Es lo que cambia de un día a otro: `revisar-php`, `montaje-pc`, `redes-subnetting`. Haz una por tipo de práctica, no por asignatura: un tipo sirve a varias asignaturas, y una asignatura tiene varios tipos. Si es muy de un módulo, ponle un prefijo (`smr-montaje-pc`).
-- **Agente: quién corrige y cómo trabaja.** Su papel, su tono y las skills que usa siempre. Con `corrector` suele bastar. Crea uno propio solo si tu forma de corregir es distinta.
+- **Agente: quién corrige y cómo trabaja.** Su papel, su tono y las skills que usa siempre. Con `corrector` suele bastar. Crea uno propio solo si tu forma de corregir es distinta, o varios para que corrijan juntos y se publique su consenso.
 - **La rúbrica va en cada corrección.** Es de la actividad, no de la skill.
 
 Las skills y los agentes que guardas aparecen solos en los desplegables de los formularios: los regenera `corrector/formularios.py` cada vez que se guarda uno, también si lo subes a mano a `skills/` o `agentes/`.
@@ -74,6 +76,8 @@ Issue «Nueva corrección» → .github/workflows/corregir.yml
 
 Subida a practicas/<p>/entregas/ → .github/workflows/corregir-entregas.yml
   corrector/corregir_entregas.py  qué entró en el push (git diff) → una corrección por alumno, en paralelo
+                                  (con varios agentes, una por alumno y agente)
+  corrector/consenso.py           varios agentes → mediana por criterio y alertas de desacuerdo
   corrector/entregas.py           ficheros, carpetas y ZIP → entregas por alumno
   corrector/ficheros.py           texto de código, PDF, Word y OpenDocument
                                   → issue por práctica, comentario por alumno y notas.csv
@@ -110,5 +114,6 @@ python3 -m unittest discover tests
 
 1. ✅ Formularios de corrección, skill y agente; motor para cualquier API compatible con OpenAI.
 2. ✅ Prácticas con entregas subidas como ficheros, carpetas o ZIP, corregidas en paralelo.
-3. Pipelines: varios agentes en serie o en paralelo (por ejemplo, extraer las piezas → verificar → poner nota).
-4. ✅ Repo público: cada docente crea su copia privada desde la plantilla.
+3. ✅ Varios agentes en paralelo sobre cada entrega, con su consenso.
+4. Pipelines en serie: varios agentes uno detrás de otro (por ejemplo, extraer las piezas → verificar → poner nota).
+5. ✅ Repo público: cada docente crea su copia privada desde la plantilla.

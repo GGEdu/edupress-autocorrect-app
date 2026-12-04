@@ -32,20 +32,21 @@ body:
     validations:
       required: false
   # </generado:skills-practica>
-  # <generado:agente>
+  # <generado:agentes-practica>
   - type: dropdown
     id: agente
     attributes:
-      label: Agente
+      label: Agentes
       description: |
-        Quién corrige. Si no sabes cuál, deja `corrector`.
+        Quién corrige. Si eliges varios, cada entrega se corrige con todos y la nota es su consenso (hasta 5, o lo que diga la variable IA_AGENTES_MAX). Si no sabes cuál, deja `corrector`.
         - `corrector`: Corrige la entrega de un alumno comparándola con la solución de referencia y aplicando la rúbrica del docente, criterio a criterio.
+      multiple: true
       options:
         - "corrector"
       default: 0
     validations:
       required: false
-  # </generado:agente>
+  # </generado:agentes-practica>
   - type: textarea
     id: enunciado
     attributes:

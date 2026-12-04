@@ -73,6 +73,16 @@ def informe(resultado: dict) -> str:
             f"| {celda(c['criterio'])} | {numero(c['puntos'])} / {numero(c['maximo'])} "
             f"| {codigo(c.get('evidencia', ''))} | {celda(c['justificacion'])} |"
         )
+    if resultado.get("agentes"):
+        lineas += ["", "### Nota de cada agente", "",
+                   "La nota de cada criterio es la mediana de los agentes. "
+                   f"El comentario para el alumno es el de {celda(resultado.get('comentario_de', ''))}, "
+                   "el más cercano a la nota de consenso.", "",
+                   "| Agente | Nota |", "|---|---|"]
+        for a in resultado["agentes"]:
+            nota = (f"{numero(a['nota'])} / {numero(a['nota_maxima'])}" if "nota" in a
+                    else f"Error: {celda(a.get('error', ''))}")
+            lineas.append(f"| {celda(a['agente'])} | {nota} |")
     lineas += ["", "### Comentario para el alumno", "", neutralizar(resultado["comentario_alumno"]).strip()]
     if resultado["alertas"]:
         lineas += ["", "### Alertas para el docente", ""]
@@ -83,7 +93,9 @@ def informe(resultado: dict) -> str:
 
 def pie(resultado: dict) -> str:
     texto = "Corrección generada con IA: revísala antes de darla por buena."
-    if resultado.get("agente"):
+    if resultado.get("agentes"):
+        texto += f" Agentes: {celda(', '.join(a['agente'] for a in resultado['agentes']))}."
+    elif resultado.get("agente"):
         texto += f" Agente: {celda(resultado['agente'])}."
     if resultado.get("skills"):
         texto += f" Skills: {celda(', '.join(resultado['skills']))}."

@@ -5,6 +5,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from apoyo import CORRECCION, RAIZ
 from documentos import zip_de
@@ -154,6 +155,126 @@ class RutasCambiadas(unittest.TestCase):
     def test_sha_no_valido(self):
         with self.assertRaises(corregir_entregas.ErrorLote):
             corregir_entregas.rutas_cambiadas("abc1234", "--output=/tmp/x")
+
+
+
+PUNTOS = {"corrector": (4, 2), "estricto": (2, 2), "flexible": (5, 3)}
+
+
+def corrector_falso(llamadas: list):
+    """Sustituye a corregir.corregir: puntúa según el agente que la entrega trae en agente.txt."""
+    def falso(d, config, pedir=None, **_):
+        agente = (d / "agente.txt").read_text(encoding="utf-8").strip()
+        alumno = (d / "alumno.txt").read_text(encoding="utf-8").strip()
+        llamadas.append((alumno, agente))
+        if agente == "roto":
+            raise ia.ErrorIA("El proveedor ha limitado las peticiones (HTTP 429).")
+        a, b = PUNTOS[agente]
+        return {"criterios": [
+                    {"criterio": "Funciona", "puntos": a, "maximo": 5, "evidencia": f"{agente}-1", "justificacion": "j"},
+                    {"criterio": "Estilo", "puntos": b, "maximo": 5, "evidencia": f"{agente}-2", "justificacion": "j"}],
+                "nota": a + b, "nota_maxima": 10, "comentario_alumno": f"Comentario de {agente}.", "alertas": [],
+                "alumno": alumno, "agente": agente, "skills": ["corregir-con-rubrica"], "modelo": "falso/modelo",
+                "tokens_entrada": 100, "tokens_salida": 20}
+    return falso
+
+
+def repo_con_agentes(tmp: str, agentes: str) -> Path:
+    raiz = Path(tmp)
+    p = raiz / "practicas" / "sql"
+    (p / "entregas").mkdir(parents=True)
+    for base in ("enunciado", "solucion", "rubrica"):
+        (p / f"{base}.md").write_text(base.upper(), encoding="utf-8")
+    (p / "agente.txt").write_text(agentes, encoding="utf-8")
+    (p / "entregas" / "A01.sql").write_text("-- A01", encoding="utf-8")
+    (p / "entregas" / "A02.sql").write_text("-- A02", encoding="utf-8")
+    return raiz
+
+
+class VariosAgentes(unittest.TestCase):
+    def corregir(self, agentes: str, **opciones):
+        llamadas = []
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as salida, \
+                mock.patch.object(corregir_entregas.corregir, "corregir", corrector_falso(llamadas)):
+            errores = corregir_entregas.corregir_practicas(
+                {"sql": ["A01.sql", "A02.sql"]}, Path(salida), CONFIG, raiz=repo_con_agentes(tmp, agentes),
+                paralelo=2, entorno={}, **opciones)
+            d = Path(salida) / "sql"
+            leer = lambda f: f.read_text(encoding="utf-8-sig") if f.is_file() else ""
+            textos = {"resumen": leer(d / "resumen.md"), "csv": leer(d / "notas.csv"),
+                      "comentario": leer(d / "alumnos" / "001.md")}
+        return errores, llamadas, textos
+
+    def test_cada_entrega_con_todos_los_agentes_y_un_issue_con_el_consenso(self):
+        errores, llamadas, t = self.corregir("corrector, estricto, flexible")
+        self.assertEqual(errores, [])
+        self.assertEqual(sorted(llamadas), sorted((al, ag) for al in ("A01", "A02") for ag in PUNTOS))
+        self.assertIn("Corrigen 3 agentes (corrector, estricto, flexible)", t["resumen"])
+        self.assertIn("| Alumno | Nota | Agentes | Alertas |", t["resumen"])
+        self.assertIn("| A01 | 6 / 10 | 4 a 8 | 1 |", t["resumen"])  # medianas 4 y 2; aviso de desacuerdo en «Funciona»
+        filas = list(csv.reader(io.StringIO(t["csv"]), delimiter=";"))
+        self.assertEqual(filas[0][-3:], ["nota_corrector", "nota_estricto", "nota_flexible"])
+        self.assertEqual(filas[1][:3] + filas[1][-3:], ["A01", "6", "10", "6", "4", "8"])
+        self.assertIn("### Nota de cada agente", t["comentario"])
+        self.assertIn("| estricto | 4 / 10 |", t["comentario"])
+        self.assertIn("El comentario para el alumno es el de corrector", t["comentario"])
+        self.assertIn("Comentario de corrector.", t["comentario"])
+        self.assertIn("Agentes: corrector, estricto, flexible.", t["comentario"])
+        self.assertIn("discrepan en «Funciona»", t["comentario"])
+
+    def test_un_agente_que_falla_no_tumba_la_entrega(self):
+        _, _, t = self.corregir("corrector, roto, flexible")
+        self.assertIn("| A01 | 7 / 10 | 6 a 8 |", t["resumen"])  # medianas de (4, 5) y (2, 3)
+        self.assertIn("El agente roto no pudo corregir", t["comentario"])
+
+    def test_mas_agentes_que_el_tope_es_un_error_de_la_practica(self):
+        errores, llamadas, t = self.corregir("corrector, estricto, flexible", tope_agentes=2)
+        self.assertEqual(llamadas, [])
+        self.assertEqual(len(errores), 1)
+        self.assertIn("tiene 3 agentes y el tope es 2", errores[0])
+        self.assertIn("IA_AGENTES_MAX", errores[0])
+        self.assertEqual(t["resumen"], "")
+
+    def test_con_un_solo_agente_el_issue_no_cambia(self):
+        errores, llamadas, t = self.corregir("estricto")
+        self.assertEqual(errores, [])
+        self.assertEqual(sorted(llamadas), [("A01", "estricto"), ("A02", "estricto")])
+        self.assertIn("| Alumno | Nota | Alertas |", t["resumen"])
+        self.assertNotIn("Corrigen", t["resumen"])
+        self.assertEqual(t["csv"].splitlines()[0], "alumno;nota;nota_maxima;alertas;error")
+        self.assertNotIn("Nota de cada agente", t["comentario"])
+
+
+    def test_una_entrega_con_error_no_se_envia_y_la_tabla_cuadra(self):
+        llamadas = []
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as salida, \
+                mock.patch.object(corregir_entregas.corregir, "corregir", corrector_falso(llamadas)):
+            raiz = repo_con_agentes(tmp, "corrector, estricto, flexible")
+            (raiz / "practicas" / "sql" / "entregas" / "A03.zip").write_bytes(b"no es un zip")
+            corregir_entregas.corregir_practicas({"sql": ["A01.sql", "A03.zip"]}, Path(salida), CONFIG, raiz=raiz,
+                                                 paralelo=2, entorno={})
+            resumen = (Path(salida) / "sql" / "resumen.md").read_text(encoding="utf-8")
+        self.assertEqual({al for al, _ in llamadas}, {"A01"})
+        fila = next(l for l in resumen.splitlines() if l.startswith("| A03 |"))
+        self.assertEqual(fila.count("|"), 5)  # cuatro columnas, como la cabecera
+        self.assertIn("Error:", fila)
+
+    def test_un_tope_mal_escrito_no_afecta_a_una_practica_de_un_agente(self):
+        errores, llamadas, _ = self.corregir_con_entorno("estricto", {"IA_AGENTES_MAX": "²"})
+        self.assertEqual(errores, [])
+        self.assertEqual(len(llamadas), 2)
+        errores, llamadas, _ = self.corregir_con_entorno("corrector, estricto", {"IA_AGENTES_MAX": "²"})
+        self.assertEqual(llamadas, [])
+        self.assertIn("IA_AGENTES_MAX", errores[0])
+
+    def corregir_con_entorno(self, agentes: str, entorno: dict):
+        llamadas = []
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as salida, \
+                mock.patch.object(corregir_entregas.corregir, "corregir", corrector_falso(llamadas)):
+            errores = corregir_entregas.corregir_practicas(
+                {"sql": ["A01.sql", "A02.sql"]}, Path(salida), CONFIG, raiz=repo_con_agentes(tmp, agentes),
+                paralelo=2, entorno=entorno)
+        return errores, llamadas, None
 
 
 if __name__ == "__main__":

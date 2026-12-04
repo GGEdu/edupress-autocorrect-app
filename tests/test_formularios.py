@@ -92,6 +92,17 @@ class Regenerar(unittest.TestCase):
             with self.subTest(formulario=nombre):
                 self.assertEqual(etiquetas, [etiqueta for etiqueta, _, _ in campos])
 
+    def test_la_practica_admite_varios_agentes_y_la_correccion_uno(self):
+        practica = (RAIZ / ".github" / "ISSUE_TEMPLATE" / "practica.yml").read_text(encoding="utf-8")
+        correccion = (RAIZ / ".github" / "ISSUE_TEMPLATE" / "correccion.yml").read_text(encoding="utf-8")
+        bloque_practica = practica[practica.index("<generado:agentes-practica>"):practica.index("</generado:agentes-practica>")]
+        bloque_correccion = correccion[correccion.index("<generado:agente>"):correccion.index("</generado:agente>")]
+        self.assertIn("label: Agentes", bloque_practica)
+        self.assertIn("multiple: true", bloque_practica)
+        self.assertIn("IA_AGENTES_MAX", bloque_practica)
+        self.assertIn("label: Agente\n", bloque_correccion)
+        self.assertNotIn("multiple: true", bloque_correccion)
+
 
 class DesplegableVacio(unittest.TestCase):
     def test_none_cuenta_como_vacio_solo_en_desplegables(self):

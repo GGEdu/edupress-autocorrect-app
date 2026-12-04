@@ -32,3 +32,5 @@ aside: true
 ## Velocidad
 
 Por defecto se corrigen 4 entregas a la vez. Para cambiarlo, crea la variable `IA_PARALELO`: súbela si el proveedor aguanta más, bájala si responde con HTTP 429.
+
+Si una práctica tiene varios agentes, cada entrega lanza a la vez a todos: con 4 entregas y 3 agentes van 12 peticiones a la vez. El tope es de 5 agentes por práctica; para cambiarlo, crea la variable `IA_AGENTES_MAX` con el número que quieras.

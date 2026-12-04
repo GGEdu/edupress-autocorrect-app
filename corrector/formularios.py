@@ -9,7 +9,8 @@ En .github/ISSUE_TEMPLATE/*.yml se reescribe lo que va entre las marcas
   # </generado:TIPO>
 
 con TIPO = skills-practica (las skills elegibles en una práctica o corrección: todas
-menos las que el agente corrector ya aplica siempre), skills-agente (todas) o agente.
+menos las que el agente corrector ya aplica siempre), skills-agente (todas), agente (uno,
+para una corrección suelta) o agentes-practica (uno o varios, para una práctica).
 Si no hay ninguna opción, el campo se escribe como texto libre: GitHub no admite un
 desplegable vacío. Los id y las etiquetas no cambian, así que leer_issue.py sigue igual.
 """
@@ -75,6 +76,13 @@ def bloque(tipo: str, raiz: Path = RAIZ) -> str:
         opciones = [(a, _descripcion(raiz, "agente", a)) for a in catalogo.disponibles(raiz, "agente")]
         return campo("agente", "Agente", "Quién corrige. Si no sabes cuál, deja `corrector`.",
                      opciones, multiple=False, defecto="corrector")
+    if tipo == "agentes-practica":
+        opciones = [(a, _descripcion(raiz, "agente", a)) for a in catalogo.disponibles(raiz, "agente")]
+        return campo("agente", "Agentes",
+                     f"Quién corrige. Si eliges varios, cada entrega se corrige con todos y la nota es su consenso "
+                     f"(hasta {catalogo.MAX_AGENTES}, o lo que diga la variable IA_AGENTES_MAX). "
+                     "Si no sabes cuál, deja `corrector`.",
+                     opciones, multiple=True, defecto="corrector")
     if tipo == "skills-agente":
         opciones = [(s, _descripcion(raiz, "skill", s)) for s in skills]
         return campo("skills", "Skills que usa siempre",

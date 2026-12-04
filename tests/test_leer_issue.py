@@ -89,5 +89,22 @@ class Skill(unittest.TestCase):
             self.assertEqual(r.returncode, 2)
 
 
+class Practica(unittest.TestCase):
+    def test_lee_varios_agentes(self):
+        cuerpo = ("### Nombre de la práctica\n\nsql\n\n### Skills de la práctica\n\nconsultas-sql\n\n"
+                  "### Agentes\n\ncorrector, corrector-estricto, corrector-flexible\n\n"
+                  "### Enunciado\n\nE\n\n### Solución de referencia\n\nS\n\n### Rúbrica\n\nR\n")
+        s = leer_issue.leer_secciones(cuerpo, "practica")
+        self.assertEqual(s["Agentes"], "corrector, corrector-estricto, corrector-flexible")
+
+
+class PracticaAntigua(unittest.TestCase):
+    def test_la_etiqueta_vieja_agente_sigue_valiendo(self):
+        cuerpo = ("### Nombre de la práctica\n\nsql\n\n### Skills de la práctica\n\n_No response_\n\n"
+                  "### Agente\n\ncorrector\n\n### Enunciado\n\nE\n\n### Solución de referencia\n\nS\n\n### Rúbrica\n\nR\n")
+        s = leer_issue.leer_secciones(cuerpo, "practica")
+        self.assertEqual((s["Agentes"], s["Enunciado"], s["Rúbrica"]), ("corrector", "E", "R"))
+
+
 if __name__ == "__main__":
     unittest.main()

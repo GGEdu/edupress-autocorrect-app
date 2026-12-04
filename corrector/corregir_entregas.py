@@ -15,8 +15,11 @@ deja el motivo en <dir_salida>/error.txt. Por cada práctica deja en <dir_salida
     resultados.json todo lo anterior en bruto
 
 La práctica tiene enunciado.*, solucion.* y rubrica.* (md, txt, pdf, docx…), y
-opcionalmente skills.txt y agente.txt. Variables: las de corregir.py, más IA_PARALELO
-(correcciones a la vez, 4 por defecto).
+opcionalmente skills.txt y agente.txt. Si agente.txt nombra varios agentes, cada
+entrega se corrige con todos a la vez y se publica su consenso (consenso.py).
+Variables: las de corregir.py, más IA_PARALELO (entregas a la vez, 4 por defecto;
+cada una lanza a la vez a todos sus agentes) e IA_AGENTES_MAX (agentes por práctica,
+5 por defecto).
 """
 
 import csv
@@ -30,6 +33,7 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import consenso
 import corregir
 import entregas
 import ficheros
@@ -73,7 +77,13 @@ def documentos_practica(carpeta: Path) -> dict[str, str]:
     return textos
 
 
-def corregir_una(docs: dict[str, str], entrega: entregas.Entrega, config: dict, pedir) -> dict:
+def agentes_de(docs: dict[str, str]) -> list[str]:
+    """Los agentes de la práctica, en el orden en que se eligieron (vacío: el corrector por defecto)."""
+    return corregir.catalogo.lista_nombres(docs.get("agente.txt", ""))
+
+
+def corregir_una(docs: dict[str, str], entrega: entregas.Entrega, config: dict, pedir,
+                 agente: str | None = None) -> dict:
     with tempfile.TemporaryDirectory() as tmp:
         d = Path(tmp)
         for base in ("enunciado", "solucion", "rubrica"):
@@ -83,40 +93,82 @@ def corregir_una(docs: dict[str, str], entrega: entregas.Entrega, config: dict, 
         for opcional in ("skills.txt", "agente.txt"):
             if docs[opcional].strip():
                 (d / opcional).write_text(docs[opcional], encoding="utf-8")
+        if agente:
+            (d / "agente.txt").write_text(agente, encoding="utf-8")
         return corregir.corregir(d, config, pedir=pedir)
 
 
-def _intentar(docs, entrega, config, pedir) -> dict:
+def _intentar(docs, entrega, config, pedir, agente: str | None = None) -> dict:
     base = {"alumno": entrega.alumno, "ficheros": list(entrega.ficheros)}
     if entrega.error:
         return {**base, "error": entrega.error}
     try:
-        return {**base, **corregir_una(docs, entrega, config, pedir)}
+        return {**base, **corregir_una(docs, entrega, config, pedir, agente)}
     except (corregir.ErrorCorreccion, corregir.catalogo.PiezaDesconocida, corregir.ia.ErrorIA) as error:
         return {**base, "error": str(error)}
     except Exception as error:  # noqa: BLE001 — un fallo raro de un alumno no tumba a los demás
         return {**base, "error": f"Error inesperado ({type(error).__name__}). Mira el registro."}
 
 
+def corregir_con_varios(docs, todas: list, agentes: list[str], config: dict, pedir, paralelo: int) -> list[dict]:
+    """Cada entrega, con todos los agentes a la vez; después, su consenso. Las entregas con error no se envían."""
+    tareas = [(i, e, a) for i, e in enumerate(todas) if not e.error for a in agentes]
+    with ThreadPoolExecutor(max_workers=max(1, paralelo) * len(agentes)) as grupo:
+        hechas = list(grupo.map(lambda t: _intentar(docs, t[1], config, pedir, t[2]), tareas))
+    por_entrega: dict[int, list[tuple[str, dict]]] = {}
+    for (i, _, agente), r in zip(tareas, hechas):
+        por_entrega.setdefault(i, []).append((agente, r))
+    resultados = []
+    for i, e in enumerate(todas):
+        base = {"alumno": e.alumno, "ficheros": list(e.ficheros)}
+        if e.error:
+            resultados.append({**base, "error": e.error})
+        else:
+            resultados.append(consenso.combinar(base, por_entrega[i]))
+    return resultados
+
+
 def _numero(valor) -> str:
     return informe.numero(valor) if isinstance(valor, (int, float)) else "—"
 
 
+def _agentes(resultados: list[dict]) -> list[str]:
+    """Los agentes de una corrección con consenso, en orden; vacío si corrigió uno solo."""
+    nombres: list[str] = []
+    for r in resultados:
+        for a in r.get("agentes", []):
+            if a["agente"] not in nombres:
+                nombres.append(a["agente"])
+    return nombres
+
+
+def _rango(r: dict) -> str:
+    notas = [a["nota"] for a in r.get("agentes", []) if "nota" in a]
+    if not notas:
+        return "—"
+    bajo, alto = min(notas), max(notas)
+    return _numero(bajo) if bajo == alto else f"{_numero(bajo)} a {_numero(alto)}"
+
+
 def resumen(practica: str, resultados: list[dict], registro: str) -> str:
-    lineas = [
-        f"## Corrección de «{informe.celda(practica)}»: {len(resultados)} entrega(s)",
-        "",
-        "| Alumno | Nota | Alertas |",
-        "|---|---|---|",
-    ]
+    agentes = _agentes(resultados)
+    lineas = [f"## Corrección de «{informe.celda(practica)}»: {len(resultados)} entrega(s)", ""]
+    if agentes:
+        lineas += [f"Corrigen {len(agentes)} agentes ({informe.celda(', '.join(agentes))}). La nota es su consenso: "
+                   "la mediana de cada criterio. «Agentes» va de la nota más baja a la más alta.", ""]
+        lineas += ["| Alumno | Nota | Agentes | Alertas |", "|---|---|---|---|"]
+    else:
+        lineas += ["| Alumno | Nota | Alertas |", "|---|---|---|"]
+    vacia = " |" if agentes else ""
     for r in resultados[:MAX_FILAS_RESUMEN]:
         if "error" in r:
-            lineas.append(f"| {informe.celda(r['alumno'])} | — | Error: {informe.celda(r['error'])} |")
+            lineas.append(f"| {informe.celda(r['alumno'])} | — |{vacia} Error: {informe.celda(r['error'])} |")
         else:
+            rango = f" {_rango(r)} |" if agentes else ""
             lineas.append(f"| {informe.celda(r['alumno'])} | {_numero(r['nota'])} / {_numero(r['nota_maxima'])} "
-                          f"| {len(r['alertas']) or ''} |")
+                          f"|{rango} {len(r['alertas']) or ''} |")
     if len(resultados) > MAX_FILAS_RESUMEN:
-        lineas.append(f"| … y {len(resultados) - MAX_FILAS_RESUMEN} más en el CSV | | |")
+        lineas.append(f"| … y {len(resultados) - MAX_FILAS_RESUMEN} más en el CSV | |{vacia} |")
     lineas += ["", "Cada entrega tiene su corrección en un comentario de este issue."]
     if registro:
         lineas.append(f"Las notas en CSV están en el artefacto «notas» del [registro]({registro}).")
@@ -130,12 +182,15 @@ def _celda_csv(texto: str) -> str:
 
 
 def notas_csv(resultados: list[dict]) -> str:
+    agentes = _agentes(resultados)
     salida = io.StringIO()
     escritor = csv.writer(salida, delimiter=";", lineterminator="\n")
-    escritor.writerow(["alumno", "nota", "nota_maxima", "alertas", "error"])
+    escritor.writerow(["alumno", "nota", "nota_maxima", "alertas", "error"] + [f"nota_{a}" for a in agentes])
     for r in resultados:
+        de_cada = {a["agente"]: a.get("nota") for a in r.get("agentes", [])}
         escritor.writerow([_celda_csv(r["alumno"]), _numero(r.get("nota")), _numero(r.get("nota_maxima")),
-                           _celda_csv(" | ".join(r.get("alertas", []))), _celda_csv(r.get("error", ""))])
+                           _celda_csv(" | ".join(r.get("alertas", []))), _celda_csv(r.get("error", ""))]
+                          + [_numero(de_cada.get(a)) for a in agentes])
     return salida.getvalue()
 
 
@@ -169,7 +224,8 @@ def escribir(salida: Path, practica: str, resultados: list[dict], registro: str,
 
 def corregir_practicas(claves: dict[str, list[str]], salida: Path, config: dict, *,
                        raiz: Path = RAIZ, pedir=corregir.ia.pedir, paralelo: int = 4,
-                       registro: str = "", entorno: dict | None = None) -> list[str]:
+                       registro: str = "", entorno: dict | None = None,
+                       tope_agentes: int | None = None) -> list[str]:
     """Corrige y escribe; devuelve los errores de práctica (sin enunciado, ZIP dañado…)."""
     errores = []
     for practica, lista in sorted(claves.items()):
@@ -178,6 +234,15 @@ def corregir_practicas(claves: dict[str, list[str]], salida: Path, config: dict,
             if carpeta.is_symlink():
                 raise ErrorLote(f"La práctica «{practica}» es un enlace simbólico y no se corrige.")
             docs = documentos_practica(carpeta)
+            agentes = agentes_de(docs)
+            if len(agentes) > 1:
+                try:
+                    tope = tope_agentes or corregir.catalogo.tope_agentes(entorno if entorno is not None else os.environ)
+                except ValueError as error:
+                    raise ErrorLote(str(error)) from None
+                if len(agentes) > tope:
+                    raise ErrorLote(f"La práctica «{practica}» tiene {len(agentes)} agentes y el tope es {tope}. "
+                                    "Quita agentes con «Nueva práctica» o sube la variable IA_AGENTES_MAX.")
             presupuesto = entregas.Presupuesto()
             todas = entregas.unir([e for clave in lista for e in entregas.expandir(carpeta / "entregas", clave, presupuesto)])
         except (ErrorLote, entregas.EntregaInvalida) as error:
@@ -188,8 +253,11 @@ def corregir_practicas(claves: dict[str, list[str]], salida: Path, config: dict,
             continue
         if not todas:
             continue
-        with ThreadPoolExecutor(max_workers=max(1, paralelo)) as grupo:
-            resultados = list(grupo.map(lambda e: _intentar(docs, e, config, pedir), todas))
+        if len(agentes) > 1:
+            resultados = corregir_con_varios(docs, todas, agentes, config, pedir, paralelo)
+        else:
+            with ThreadPoolExecutor(max_workers=max(1, paralelo)) as grupo:
+                resultados = list(grupo.map(lambda e: _intentar(docs, e, config, pedir), todas))
         escribir(salida, practica, resultados, registro, entorno if entorno is not None else os.environ)
     return errores
 

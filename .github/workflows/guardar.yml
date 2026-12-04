@@ -26,6 +26,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       ISSUE: ${{ github.event.issue.number }}
       RAMA: ${{ github.event.repository.default_branch }}
+      IA_AGENTES_MAX: ${{ vars.IA_AGENTES_MAX }}
       TIPO: >-
         ${{ startsWith(github.event.issue.body, '### Nombre de la skill') && 'skill'
         || startsWith(github.event.issue.body, '### Nombre de la práctica') && 'practica'

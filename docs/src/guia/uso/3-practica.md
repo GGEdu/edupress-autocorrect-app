@@ -20,7 +20,7 @@ Una práctica por actividad, creada antes de subir sus entregas.
 |---|---|
 | Nombre de la práctica | Corto, en minúsculas y con guiones: `dwes-ut2-primos`. Será el nombre de su carpeta |
 | Skills de la práctica | Marca en el desplegable las que tocan, por ejemplo `revisar-php`. `corregir-con-rubrica` no aparece porque se aplica siempre |
-| Agente | Déjalo en `corrector` salvo que hayas creado otro |
+| Agentes | Déjalo en `corrector` salvo que hayas creado otros. Si marcas varios, cada entrega se corrige con todos y la nota es su consenso (ver abajo) |
 | Enunciado | Lo que se pidió al alumnado |
 | Solución de referencia | Una solución correcta. No tiene por qué ser la única válida |
 | Rúbrica | Cada criterio con su puntuación máxima |
@@ -46,9 +46,19 @@ En menos de un minuto el issue recibe un comentario con **el enlace para subir l
 
 La práctica queda en el repo, en `practicas/<nombre>/`, con una carpeta `entregas/` vacía esperando los trabajos.
 
+## Varios agentes: el consenso
+
+Si marcas varios agentes, por ejemplo `corrector`, uno más estricto y otro más flexible, cada entrega se corrige con todos a la vez y en el issue se publica su **consenso**:
+
+- la nota de cada criterio es la **mediana** de los agentes (con tres, la del medio), y la nota es la suma;
+- la evidencia de cada criterio y el comentario para el alumno son los del agente más cercano al consenso;
+- si los agentes se separan en un criterio la mitad de su máximo o más, una **alerta** te lo dice: suele ser un criterio de la rúbrica que se puede leer de varias formas.
+
+Hay un tope de **5 agentes** por práctica. Para cambiarlo, crea la variable `IA_AGENTES_MAX` ([velocidad](../instalacion/4-proveedor#velocidad)). Cada agente es una petición más por entrega: con tres agentes se gasta el triple de cuota.
+
 ## Cambiar una práctica
 
-Vuelve a enviar el formulario con el **mismo nombre**. Se reemplazan el enunciado, la solución, la rúbrica, las skills y el agente. Las entregas ya subidas no se tocan.
+Vuelve a enviar el formulario con el **mismo nombre**. Se reemplazan el enunciado, la solución, la rúbrica, las skills y los agentes. Las entregas ya subidas no se tocan.
 
 ## Enunciado o rúbrica en PDF o Word
 

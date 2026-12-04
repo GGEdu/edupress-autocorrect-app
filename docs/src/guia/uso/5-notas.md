@@ -29,6 +29,16 @@ Debajo, **un comentario por alumno** con su corrección:
 
 La nota es siempre la suma de los criterios. Si la IA da otra cifra, se publica la suma y se avisa en las alertas.
 
+## Si corrigen varios agentes
+
+Si la práctica tiene varios agentes, la tabla lleva una columna más, **Agentes**, con la nota más baja y la más alta que han dado:
+
+| Alumno | Nota | Agentes | Alertas |
+|---|---|---|---|
+| A07 | 6 / 10 | 4 a 8 | 1 |
+
+La nota es el consenso (la mediana de cada criterio). En el comentario de cada alumno, **Nota de cada agente** dice qué nota dio cada uno y de qué agente es el comentario para el alumno. Si se separan mucho en un criterio, hay una alerta: mira ese criterio antes de dar la nota por buena.
+
 ## Revisa antes de poner la nota
 
 La corrección es una propuesta. Mira primero las entregas con alertas y las que tengan notas extremas, y comprueba que la evidencia de cada criterio dice lo que dice la justificación.
@@ -37,7 +47,7 @@ La corrección es una propuesta. Mira primero las entregas con alertas y las que
 
 1. En el issue, abre el enlace **registro**. También está en la pestaña **Actions**, ejecución «Corregir entregas subidas».
 2. Al final de la página, en **Artifacts**, descarga **notas**.
-3. Dentro está `notas.csv`, listo para Excel en español: separado por `;`, con coma decimal y con las tildes bien. Columnas: alumno, nota, nota máxima, alertas y error.
+3. Dentro está `notas.csv`, listo para Excel en español: separado por `;`, con coma decimal y con las tildes bien. Columnas: alumno, nota, nota máxima, alertas y error y, si corrigen varios agentes, la nota de cada uno (`nota_<agente>`).
 
 El CSV se guarda 30 días.
 

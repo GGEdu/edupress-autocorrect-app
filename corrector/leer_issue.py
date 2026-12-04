@@ -34,7 +34,7 @@ FORMULARIOS = {
     "practica": (
         ("Nombre de la práctica", "nombre.txt", True),
         ("Skills de la práctica", "skills.txt", False),
-        ("Agente", "agente.txt", False),
+        ("Agentes", "agente.txt", False),
         ("Enunciado", "enunciado.md", True),
         ("Solución de referencia", "solucion.md", True),
         ("Rúbrica", "rubrica.md", True),
@@ -50,7 +50,11 @@ FORMULARIOS = {
 # Lo que GitHub escribe cuando un campo se deja vacío. Un desplegable sin elegir puede
 # poner «None»; en un texto libre, «None» puede ser contenido real (código Python).
 SIN_RESPUESTA = "_No response_"
-DESPLEGABLES = {"Skills de la práctica", "Agente", "Skills que usa siempre"}
+DESPLEGABLES = {"Skills de la práctica", "Agente", "Agentes", "Skills que usa siempre"}
+
+
+# Etiquetas antiguas que siguen valiendo: «Nueva práctica» decía «Agente» cuando solo admitía uno.
+ALIAS = {"Agentes": ("Agente",)}
 
 
 class FormularioInvalido(Exception):
@@ -63,7 +67,7 @@ def leer_secciones(cuerpo: str, formulario: str = "correccion") -> dict[str, str
     secciones: dict[str, list[str]] = {}
     actual = None
     for linea in lineas:
-        if pendientes and linea.startswith("### ") and linea[4:].strip() == pendientes[0]:
+        if pendientes and linea.startswith("### ") and linea[4:].strip() in (pendientes[0], *ALIAS.get(pendientes[0], ())):
             actual = pendientes.pop(0)
             secciones[actual] = []
         elif actual is not None:

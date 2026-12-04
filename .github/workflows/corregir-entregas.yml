@@ -44,6 +44,7 @@ jobs:
           IA_URL: ${{ vars.IA_URL }}
           IA_MODELO: ${{ vars.IA_MODELO }}
           IA_PARALELO: ${{ vars.IA_PARALELO }}
+          IA_AGENTES_MAX: ${{ vars.IA_AGENTES_MAX }}
           ANTES: ${{ github.event.before }}
           DESPUES: ${{ github.sha }}
           PRACTICA: ${{ inputs.practica }}

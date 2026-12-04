@@ -97,15 +97,23 @@ def _guardar_practica(raiz: Path, d: Path, nombre: str) -> Path:
     if not all(documentos.values()):
         raise DatosInvalidos("Faltan el enunciado, la solución o la rúbrica.")
     skills = _skills_existentes(raiz, _leer(d, "skills.txt"))
-    agente = (catalogo.lista_nombres(_leer(d, "agente.txt")) or [""])[0]
-    if agente and agente not in catalogo.disponibles(raiz, "agente"):
-        raise DatosInvalidos(f"El agente «{agente}» no existe. Súbelo antes con «Nuevo agente».")
+    agentes = catalogo.lista_nombres(_leer(d, "agente.txt"))
+    faltan = [a for a in agentes if a not in catalogo.disponibles(raiz, "agente")]
+    if faltan:
+        raise DatosInvalidos(f"Estos agentes no existen: {', '.join(faltan)}. Súbelos antes con «Nuevo agente».")
+    try:
+        tope = catalogo.tope_agentes(os.environ) if len(agentes) > 1 else 1
+    except ValueError as error:
+        raise DatosInvalidos(str(error)) from None
+    if len(agentes) > tope:
+        raise DatosInvalidos(f"Has elegido {len(agentes)} agentes y el tope es {tope}. "
+                             "Elige menos o sube la variable IA_AGENTES_MAX.")
     carpeta = raiz / "practicas" / nombre
     (carpeta / "entregas").mkdir(parents=True, exist_ok=True)
     for base, texto in documentos.items():
         (carpeta / f"{base}.md").write_text(texto + "\n", encoding="utf-8")
     _escribir_o_quitar(carpeta / "skills.txt", ", ".join(skills))
-    _escribir_o_quitar(carpeta / "agente.txt", agente)
+    _escribir_o_quitar(carpeta / "agente.txt", ", ".join(agentes))
     marcador = carpeta / "entregas" / ".gitkeep"
     if not marcador.exists():
         marcador.write_text("", encoding="utf-8")

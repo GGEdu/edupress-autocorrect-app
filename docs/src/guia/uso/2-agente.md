@@ -13,7 +13,7 @@ aside: true
 
 El **agente** es quién corrige y cómo trabaja: su papel, su tono con el alumnado y las skills que aplica siempre. Lo que cambia de una práctica a otra no va aquí: va en una [skill](./1-skills).
 
-Crea uno propio si tu forma de corregir es distinta: por ejemplo, un tono más cercano para un grupo de primero, o comentarios en valenciano.
+Crea uno propio si tu forma de corregir es distinta: por ejemplo, un tono más cercano para un grupo de primero, o comentarios en valenciano. También puedes crear varios para que corrijan juntos, uno más estricto y otro más flexible, y publicar su consenso ([varios agentes](./3-practica#varios-agentes-el-consenso)).
 
 ## Paso a paso
 
@@ -33,7 +33,7 @@ No hace falta explicar el formato de la nota: lo pone la app.
 
 ## Qué pasa después
 
-El agente queda guardado en `agentes/<nombre>.md`, aparece en el desplegable «Agente» de «Nueva práctica» y «Nueva corrección», y el issue se cierra con un comentario de confirmación.
+El agente queda guardado en `agentes/<nombre>.md`, aparece en el desplegable «Agentes» de «Nueva práctica» y en «Agente» de «Nueva corrección», y el issue se cierra con un comentario de confirmación.
 
 ## El agente que viene
 

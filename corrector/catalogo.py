@@ -16,6 +16,7 @@ from pathlib import Path
 
 NOMBRE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,48}[a-z0-9])?$")
 MAX_REFERENCIA = 60_000  # caracteres de material de referencia por skill
+MAX_AGENTES = 5  # agentes por práctica si no se define la variable IA_AGENTES_MAX
 DOCUMENTOS = (
     ("enunciado", "enunciado.md"),
     ("solucion", "solucion.md"),
@@ -45,6 +46,16 @@ def lista_nombres(texto: str) -> list[str]:
         if nombre and nombre not in vistos:
             vistos.append(nombre)
     return vistos
+
+
+def tope_agentes(entorno: dict) -> int:
+    """Cuántos agentes puede tener una práctica: IA_AGENTES_MAX o MAX_AGENTES."""
+    crudo = str(entorno.get("IA_AGENTES_MAX") or "").strip()
+    if not crudo:
+        return MAX_AGENTES
+    if not re.fullmatch(r"[0-9]+", crudo) or int(crudo) < 1:
+        raise ValueError(f"La variable IA_AGENTES_MAX tiene que ser un número entero mayor que 0; ahora vale «{crudo}».")
+    return int(crudo)
 
 
 def _valor(crudo: str) -> str:
