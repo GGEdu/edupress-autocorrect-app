@@ -19,6 +19,28 @@ REINTENTABLES = (429, 500, 502, 503, 504)
 ESPERA_MAXIMA = 300
 
 
+def _es_anthropic(url_base: str) -> bool:
+    return "anthropic.com" in url_base.lower()
+
+
+def _cuerpo(url_base: str, modelo: str, mensajes: list[dict]) -> dict:
+    """Cuerpo de la petición. La capa compatible de Anthropic rechaza (HTTP 400) `temperature`
+    por debajo de 1 en los modelos actuales y `response_format` de tipo json_object, así que
+    con Claude no se envían; el JSON se saca igualmente del texto con extraer_json."""
+    if _es_anthropic(url_base):
+        return {"model": modelo, "messages": mensajes, "max_tokens": 8192}
+    cuerpo = {
+        "model": modelo,
+        "messages": mensajes,
+        "temperature": 0.2,
+        "response_format": {"type": "json_object"},
+    }
+    if "cloudflare.com" in url_base.lower():
+        # Workers AI corta la salida en 256 tokens si no se indica otra cosa: el JSON llega roto.
+        cuerpo["max_tokens"] = 4096
+    return cuerpo
+
+
 class ErrorIA(Exception):
     pass
 
@@ -29,9 +51,30 @@ class Respuesta:
     modelo: str
     tokens_entrada: int | None
     tokens_salida: int | None
+    restantes: str | None = None  # cuota que el proveedor dice que queda, si la anuncia
 
 
-def _post(url: str, clave: str, cuerpo: dict, timeout: float) -> dict:
+# Cabeceras con lo que queda de cuota. OpenAI, Groq y OpenRouter usan las x-ratelimit-*;
+# Anthropic, las suyas. Cloudflare y NVIDIA no anuncian lo que queda.
+CABECERAS_RESTANTES = (
+    ("tokens", ("x-ratelimit-remaining-tokens", "anthropic-ratelimit-tokens-remaining")),
+    ("peticiones", ("x-ratelimit-remaining-requests", "anthropic-ratelimit-requests-remaining")),
+)
+
+
+def restantes(cabeceras) -> str | None:
+    """«12000 tokens y 48 peticiones», con lo que anuncie el proveedor; None si no anuncia nada."""
+    partes = []
+    for nombre, claves in CABECERAS_RESTANTES:
+        for clave in claves:
+            valor = (cabeceras.get(clave) or "").strip() if cabeceras else ""
+            if valor.isdigit():
+                partes.append(f"{valor} {nombre}")
+                break
+    return " y ".join(partes) or None
+
+
+def _post(url: str, clave: str, cuerpo: dict, timeout: float) -> tuple:
     peticion = urllib.request.Request(
         url,
         data=json.dumps(cuerpo).encode("utf-8"),
@@ -42,7 +85,7 @@ def _post(url: str, clave: str, cuerpo: dict, timeout: float) -> dict:
         },
     )
     with urllib.request.urlopen(peticion, timeout=timeout) as r:
-        return json.load(r)
+        return json.load(r), r.headers
 
 
 def _segundos_de_espera(error: urllib.error.HTTPError, intento: int) -> float:
@@ -82,16 +125,11 @@ def pedir(url_base: str, clave: str, modelo: str, mensajes: list[dict], *,
     """Una petición de chat. Reintenta 429, 5xx, cortes de red y respuestas que no son JSON.
     Si el proveedor no admite el modo JSON, repite sin él (eso no cuenta como intento)."""
     url = url_base.rstrip("/") + "/chat/completions"
-    cuerpo = {
-        "model": modelo,
-        "messages": mensajes,
-        "temperature": 0.2,
-        "response_format": {"type": "json_object"},
-    }
+    cuerpo = _cuerpo(url_base, modelo, mensajes)
     fallidos = 0
     while True:
         try:
-            datos = _post(url, clave, cuerpo, timeout)
+            datos, cabeceras = _post(url, clave, cuerpo, timeout)
         except urllib.error.HTTPError as error:
             detalle = error.read().decode("utf-8", "replace")
             error.close()
@@ -120,6 +158,7 @@ def pedir(url_base: str, clave: str, modelo: str, mensajes: list[dict], *,
         modelo=datos.get("model") or modelo,
         tokens_entrada=uso.get("prompt_tokens"),
         tokens_salida=uso.get("completion_tokens"),
+        restantes=restantes(cabeceras),
     )
 
 

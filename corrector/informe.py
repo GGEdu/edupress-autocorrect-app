@@ -139,6 +139,8 @@ def pie(resultado: dict) -> str:
         texto += f" Modelo: {celda(resultado['modelo'])}."
     if resultado.get("tokens_entrada") is not None:
         texto += f" Tokens: {resultado['tokens_entrada']} de entrada y {resultado.get('tokens_salida')} de salida."
+    if resultado.get("restantes"):
+        texto += f" Quedan en el proveedor: {celda(resultado['restantes'])}."
     return texto
 
 

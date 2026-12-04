@@ -125,4 +125,5 @@ def combinar(base: dict, por_agente: list[tuple[str, dict]]) -> dict:
         "modelo": referencia.get("modelo"),
         "tokens_entrada": sum(entrada) if all(isinstance(t, int) for t in entrada) else None,
         "tokens_salida": sum(salida) if all(isinstance(t, int) for t in salida) else None,
+        "restantes": buenos[-1][1].get("restantes"),
     }
