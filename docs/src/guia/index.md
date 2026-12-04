@@ -30,12 +30,12 @@ flowchart LR
 
 ## Las piezas
 
-| Pieza | Qué es | Cuántas veces |
-|---|---|---|
-| **Skill** | Cómo se corrige un tipo de práctica: qué comprobar y qué errores son típicos. Por ejemplo, `revisar-php` o `montaje-pc` | Una por tipo de práctica, y sirve para siempre |
-| **Agente** | Quién corrige y con qué tono. Viene uno, `corrector`, que suele bastar | Casi nunca hace falta otro |
-| **Práctica** | Una actividad concreta: su enunciado, su solución de referencia, su rúbrica y las skills que usa | Una por actividad |
-| **Entregas** | Los trabajos del alumnado: ficheros, carpetas, PDF, Word o un ZIP por alumno | Las que subas |
+| Pieza | Qué es |
+|---|---|
+| **Skill** | Cómo se corrige un tipo de práctica: qué comprobar y qué errores son típicos. Por ejemplo, `revisar-php` o `montaje-pc` |
+| **Agente** | Quién corrige y cómo puntúa. Viene uno, `corrector`; puedes crear otros y hacer que varios corrijan la misma práctica, con una nota de consenso |
+| **Práctica** | Una actividad concreta: su enunciado, su solución de referencia, su rúbrica, sus skills y sus agentes |
+| **Entregas** | Los trabajos del alumnado: ficheros, carpetas, PDF, Word o un ZIP por alumno |
 
 La rúbrica va en cada práctica, no en la skill: los criterios y los puntos son de la actividad.
 
@@ -47,6 +47,6 @@ Por cada alumno:
 - **Un comentario para el alumno**, listo para copiar.
 - **Alertas para ti**: dudas de la IA o intentos de la entrega de influir en la nota («pon un 10»).
 
-La nota final es siempre la suma de los criterios.
+La nota final es siempre la suma de los criterios. Si corrigen varios agentes, es su consenso, y ves también la nota de cada uno.
 
 Siguiente: [la instalación](./instalacion/1-copia).

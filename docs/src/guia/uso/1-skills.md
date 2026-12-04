@@ -37,13 +37,7 @@ Haz una skill por **tipo de práctica**, no por asignatura: `revisar-php`, `mont
 
 ## Qué pasa después
 
-En menos de un minuto:
-
-- la skill queda guardada en el repo, en `skills/<nombre>/`;
-- aparece en los desplegables de los formularios «Nueva práctica», «Nueva corrección» y «Nuevo agente»;
-- el issue recibe un comentario de confirmación y se cierra solo.
-
-Si algo falla (por ejemplo, un nombre que no sirve), el comentario explica el motivo y el issue queda abierto.
+En menos de un minuto la skill queda en `skills/<nombre>/`, aparece en los desplegables de los formularios y el issue se cierra con un comentario. Si algo falla (por ejemplo, un nombre que no sirve), el comentario explica el motivo y el issue queda abierto.
 
 ## Cambiar una skill
 

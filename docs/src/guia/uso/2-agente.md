@@ -1,19 +1,22 @@
 ---
 layout: doc
-title: "2. Crea tu agente (opcional)"
+title: "2. Crea tus agentes (opcional)"
 description: Segundo paso del uso, opcional - el formulario Nuevo agente, para cambiar quién corrige o con qué tono.
 sidebar: true
 outline: [2, 3]
 aside: true
 ---
 
-# 2. Crea tu agente (opcional)
+# 2. Crea tus agentes (opcional)
 
-**Casi nunca hace falta.** El agente `corrector`, que viene con el repo, sirve para la mayoría de las prácticas. Si no tienes una razón concreta, salta al [paso 3](./3-practica).
+El **agente** es quién corrige y cómo trabaja: su papel, cómo puntúa, su tono con el alumnado y las skills que aplica siempre. Lo que cambia de una práctica a otra no va aquí: va en una [skill](./1-skills).
 
-El **agente** es quién corrige y cómo trabaja: su papel, su tono con el alumnado y las skills que aplica siempre. Lo que cambia de una práctica a otra no va aquí: va en una [skill](./1-skills).
+El repo trae el agente `corrector`, que sirve para la mayoría de las prácticas. Crea otros si quieres:
 
-Crea uno propio si tu forma de corregir es distinta: por ejemplo, un tono más cercano para un grupo de primero, o comentarios en valenciano. También puedes crear varios para que corrijan juntos, uno más estricto y otro más flexible, y publicar su consenso ([varios agentes](./3-practica#varios-agentes-el-consenso)).
+- **corregir de otra forma**: un tono más cercano para un grupo de primero, comentarios en valenciano o una puntuación más estricta;
+- **que varios corrijan juntos** la misma práctica y se publique su consenso ([abajo](#varios-agentes-el-consenso)).
+
+Si no es tu caso, salta al [paso 3](./3-practica).
 
 ## Paso a paso
 
@@ -29,11 +32,17 @@ Crea uno propio si tu forma de corregir es distinta: por ejemplo, un tono más c
 
 3. Pulsa **Create**.
 
-No hace falta explicar el formato de la nota: lo pone la app.
+No hace falta explicar el formato de la nota: lo pone la app. En menos de un minuto el agente queda en `agentes/<nombre>.md`, aparece en los desplegables «Agentes» de «Nueva práctica» y «Agente» de «Nueva corrección», y el issue se cierra con un comentario. Para cambiarlo, vuelve a enviar el formulario con el mismo nombre.
 
-## Qué pasa después
+## Varios agentes: el consenso
 
-El agente queda guardado en `agentes/<nombre>.md`, aparece en el desplegable «Agentes» de «Nueva práctica» y en «Agente» de «Nueva corrección», y el issue se cierra con un comentario de confirmación.
+En «Nueva práctica», marca varios en **Agentes**: por ejemplo, `corrector`, uno más estricto y otro más flexible. Cada entrega se corrige con todos a la vez y el issue publica su **consenso**:
+
+- la nota de cada criterio es la **mediana** de los agentes (con tres, la del medio), y la nota es la suma;
+- la evidencia de cada criterio y el comentario para el alumno son los del agente más cercano al consenso;
+- si los agentes se separan en un criterio la mitad de su máximo o más, una **alerta** te lo dice: suele ser un criterio de la rúbrica que se puede leer de varias formas.
+
+El [paso 5](./5-notas#si-corrigen-varios-agentes) enseña cómo se ve en el issue. Hay un tope de **5 agentes** por práctica, que cambia la variable `IA_AGENTES_MAX` ([ajustes](../instalacion/4-proveedor#ajustes)). Cada agente es una petición más por entrega: con tres se gasta el triple de cuota. «Nueva corrección» usa siempre un solo agente.
 
 ## El agente que viene
 

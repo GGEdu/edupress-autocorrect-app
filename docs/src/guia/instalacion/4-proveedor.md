@@ -1,13 +1,13 @@
 ---
 layout: doc
-title: "4. Otro proveedor (opcional)"
+title: "4. Otro proveedor y ajustes (opcional)"
 description: Paso opcional de la instalación - usar Gemini, Groq, OpenAI u otro proveedor en lugar de NVIDIA.
 sidebar: true
 outline: [2, 3]
 aside: true
 ---
 
-# 4. Otro proveedor (opcional)
+# 4. Otro proveedor y ajustes (opcional)
 
 **Solo si** no quieres usar NVIDIA. Sirve cualquier proveedor compatible con la API de OpenAI.
 
@@ -29,8 +29,15 @@ aside: true
 | Anthropic | `https://api.anthropic.com/v1` | `claude-haiku-5-5` | No | [Crear](https://platform.claude.com/settings/keys) |
 | OpenAI | `https://api.openai.com/v1` | `gpt-5-mini` | No | [Crear](https://platform.openai.com/api-keys) |
 
-## Velocidad
+## Ajustes
 
-Por defecto se corrigen 4 entregas a la vez. Para cambiarlo, crea la variable `IA_PARALELO`: súbela si el proveedor aguanta más, bájala si responde con HTTP 429.
+Todo funciona sin crear ninguna variable. Para cambiar algo, crea la variable en *Settings → Secrets and variables → Actions*, pestaña **Variables**:
 
-Si una práctica tiene varios agentes, cada entrega lanza a la vez a todos: con 4 entregas y 3 agentes van 12 peticiones a la vez. El tope es de 5 agentes por práctica; para cambiarlo, crea la variable `IA_AGENTES_MAX` con el número que quieras.
+| Variable | Por defecto | Para qué |
+|---|---|---|
+| `IA_URL` | `https://integrate.api.nvidia.com/v1` | La dirección de la API del proveedor (tabla de arriba) |
+| `IA_MODELO` | `z-ai/glm-5.3-flash` | El modelo, con el nombre exacto que da el proveedor |
+| `IA_PARALELO` | `4` | Entregas que se corrigen a la vez. Súbela si el proveedor aguanta más; bájala si responde con HTTP 429 |
+| `IA_AGENTES_MAX` | `5` | Agentes que puede tener una práctica ([consenso](../uso/2-agente#varios-agentes-el-consenso)) |
+
+Con varios agentes, cada entrega los lanza a todos a la vez: con 4 entregas y 3 agentes van 12 peticiones a la vez.

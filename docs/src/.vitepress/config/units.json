@@ -71,7 +71,7 @@
               "link": "/instalacion/3-prueba"
             },
             {
-              "text": "4. Otro proveedor (opcional)",
+              "text": "4. Otro proveedor y ajustes (opcional)",
               "link": "/instalacion/4-proveedor"
             }
           ]
@@ -90,7 +90,7 @@
               "link": "/uso/1-skills"
             },
             {
-              "text": "2. Crea tu agente (opcional)",
+              "text": "2. Crea tus agentes (opcional)",
               "link": "/uso/2-agente"
             },
             {

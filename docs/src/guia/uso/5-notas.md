@@ -37,7 +37,7 @@ Si la práctica tiene varios agentes, la tabla lleva una columna más, **Agentes
 |---|---|---|---|
 | A07 | 6 / 10 | 4 a 8 | 1 |
 
-La nota es el consenso (la mediana de cada criterio). En el comentario de cada alumno, **Nota de cada agente** dice qué nota dio cada uno y de qué agente es el comentario para el alumno. Si se separan mucho en un criterio, hay una alerta: mira ese criterio antes de dar la nota por buena.
+La nota es el [consenso](./2-agente#varios-agentes-el-consenso) (la mediana de cada criterio). En el comentario de cada alumno, **Nota de cada agente** dice qué nota dio cada uno y de qué agente es el comentario para el alumno. Si se separan mucho en un criterio, hay una alerta: mira ese criterio antes de dar la nota por buena.
 
 ## Revisa antes de poner la nota
 

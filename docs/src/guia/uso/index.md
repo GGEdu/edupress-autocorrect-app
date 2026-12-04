@@ -12,7 +12,7 @@ aside: true
 Corregir una práctica son cinco pasos, siempre en este orden. Los formularios están en la pestaña **Issues** de tu repo → **New issue**.
 
 1. **[Sube tus skills](./1-skills)** con el formulario **Nueva skill**. Explicas cómo se corrige un tipo de práctica. Una vez por tipo de práctica.
-2. **[Crea tu agente](./2-agente)** con el formulario **Nuevo agente**. Opcional: cambia quién corrige o con qué tono. Casi nunca hace falta.
+2. **[Crea tus agentes](./2-agente)** con el formulario **Nuevo agente**. Opcional: para corregir de otra forma, o para que varios agentes corrijan juntos con una nota de consenso.
 3. **[Crea la práctica](./3-practica)** con el formulario **Nueva práctica**. Das el enunciado, la solución y la rúbrica. Una vez por actividad.
 4. **[Sube las entregas](./4-entregas)** en la página de subida de GitHub, con el enlace que te da el paso 3. Cada vez que tengas entregas.
 5. **[Revisa las notas](./5-notas)** en el issue de resultados y el CSV. Tras cada subida.
