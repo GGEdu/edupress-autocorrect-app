@@ -29,6 +29,16 @@ def _criterio(c: object) -> tuple[dict, bool]:
     return {**c, "puntos": puntos, "maximo": maximo, "evidencia": str(c.get("evidencia") or "")}, puntos != original
 
 
+def _alertas(brutas: object) -> list[str]:
+    """Una lista de textos. Hay modelos que mandan una sola alerta como texto, o cada alerta
+    como objeto ({"tipo": …, "detalle": …}): no se pierde ninguna."""
+    if brutas is None:
+        return []
+    lista = brutas if isinstance(brutas, list) else [brutas]
+    textos = (" ".join(str(v) for v in a.values()) if isinstance(a, dict) else str(a) for a in lista)
+    return [t for t in textos if t.strip()]
+
+
 def normalizar(correccion: dict) -> dict:
     criterios_brutos = correccion.get("criterios")
     if not isinstance(criterios_brutos, list) or not criterios_brutos:
@@ -40,8 +50,7 @@ def normalizar(correccion: dict) -> dict:
     nota = round(sum(c["puntos"] for c in criterios), 2)
     nota_maxima = round(sum(c["maximo"] for c in criterios), 2)
 
-    alertas_brutas = correccion.get("alertas")
-    alertas = [str(a) for a in alertas_brutas] if isinstance(alertas_brutas, list) else []
+    alertas = _alertas(correccion.get("alertas"))
     if any(ajustado for _, ajustado in pares):
         alertas.append("Se ha ajustado algún criterio al rango entre 0 y su máximo.")
     dada = (correccion.get("nota"), correccion.get("nota_maxima"))

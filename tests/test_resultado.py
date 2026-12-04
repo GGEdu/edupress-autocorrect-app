@@ -26,6 +26,17 @@ class Normalizar(unittest.TestCase):
         self.assertEqual([x["puntos"] for x in r["criterios"]], [5, 0])
         self.assertTrue(any("rango" in a for a in r["alertas"]))
 
+    def test_alertas_como_texto_u_objetos_no_se_pierden(self):
+        casos = [
+            ("Entrega vacía.", ["Entrega vacía."]),
+            ([{"tipo": "copia", "detalle": "igual a la solución"}], ["copia igual a la solución"]),
+            (["", "  ", "Revisa el criterio 2."], ["Revisa el criterio 2."]),
+            ("", []),
+            (None, []),
+        ]
+        for brutas, esperadas in casos:
+            self.assertEqual(resultado.normalizar(correccion(alertas=brutas))["alertas"], esperadas, brutas)
+
     def test_no_muta_la_entrada(self):
         c = correccion(nota=10)
         resultado.normalizar(c)

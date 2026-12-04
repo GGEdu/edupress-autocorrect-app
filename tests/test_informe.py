@@ -29,6 +29,26 @@ class Informe(unittest.TestCase):
         for peligro in ("@profe", "![", "<img"):
             self.assertNotIn(peligro, texto)
 
+    def test_las_comparaciones_no_se_escapan_y_el_html_si(self):
+        self.assertEqual(informe.neutralizar("anio < 1970 y x <= 2"), "anio < 1970 y x <= 2")
+        for etiqueta in ("<b>", "</b>", "<!-- x -->", "<?php", "<http://e>"):
+            self.assertTrue(informe.neutralizar(etiqueta).startswith("&lt;"), etiqueta)
+
+    def test_el_codigo_de_una_celda_se_ve_tal_cual(self):
+        self.assertEqual(informe.celda("El filtro `anio < 1970` selecciona"),
+                         "El filtro <code>anio &#60; 1970</code> selecciona")
+        self.assertEqual(informe.celda("usa ``a ` b``"), "usa <code>a &#96; b</code>")
+
+    def test_el_codigo_de_una_celda_no_abre_html_ni_parte_la_tabla(self):
+        texto = informe.celda("`<img src=x onerror=alert(1)>` y `a|b` y `@profe` y c|d")
+        for peligro in ("<img", "a|b", "@profe"):
+            self.assertNotIn(peligro, texto)
+        self.assertIn("c\\|d", texto)
+
+    def test_una_comilla_sin_cierre_o_escapada_no_abre_codigo(self):
+        self.assertEqual(informe.celda("a ` <b> c"), "a ` &lt;b> c")
+        self.assertEqual(informe.celda("\\`<b>` c"), "\\`&lt;b>` c")
+
     def test_alertas_solo_si_hay(self):
         self.assertNotIn("Alertas", informe.informe(RESULTADO))
         self.assertIn("### Alertas para el docente\n\n- Entrega incompleta",

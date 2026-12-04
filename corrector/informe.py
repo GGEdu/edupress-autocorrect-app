@@ -11,6 +11,7 @@ y, si el comentario contiene el valor de algún secreto del entorno, no se publi
 import json
 import os
 import re
+import string
 import sys
 from pathlib import Path
 
@@ -23,14 +24,47 @@ class FugaDeSecreto(Exception):
 
 
 def neutralizar(texto: object) -> str:
-    """Sin @menciones, sin imágenes ni enlaces Markdown y sin etiquetas HTML."""
+    """Sin @menciones, sin imágenes ni enlaces Markdown y sin etiquetas HTML.
+
+    Solo se escapa el `<` que puede abrir HTML o un enlace automático (le sigue una letra,
+    `/`, `!` o `?`): así `anio < 1970` se lee igual, también dentro de código.
+    """
     return (
-        str(texto)
-        .replace("<", "&lt;")
+        _HTML.sub("&lt;", str(texto))
         .replace("![", "!" + ANCHO_CERO + "[")
         .replace("](", "]" + ANCHO_CERO + "(")
         .replace("@", "@" + ANCHO_CERO)
     )
+
+
+_HTML = re.compile(r"<(?=[A-Za-z/!?])")
+_TANDA = re.compile(r"`+")
+
+
+def _trozos(texto: str):
+    """(es_codigo, texto) de una línea, con la regla de CommonMark para el código entre comillas
+    invertidas: una tanda se cierra con la siguiente de la misma longitud. La tanda que sigue a
+    una barra invertida no abre código."""
+    inicio = i = 0
+    while m := _TANDA.search(texto, i):
+        i = m.end()
+        if m.start() and texto[m.start() - 1] == "\\":
+            continue
+        cierre = re.compile(rf"(?<!`)`{{{len(m.group())}}}(?!`)").search(texto, i)
+        if cierre:
+            yield False, texto[inicio:m.start()]
+            yield True, texto[i:cierre.start()]
+            inicio = i = cierre.end()
+    yield False, texto[inicio:]
+
+
+def _codigo_html(texto: str) -> str:
+    """El código como <code> con todos sus signos en entidades: se ve tal cual y no se interpreta
+    nada (ni HTML, ni Markdown, ni barras de tabla)."""
+    if len(texto) > 2 and texto[0] == texto[-1] == " " and texto.strip():
+        texto = texto[1:-1]
+    signos = "".join(f"&#{ord(c)};" if c in string.punctuation else c for c in texto)
+    return "<code>" + signos.replace("&#64;", "&#64;" + ANCHO_CERO) + "</code>"
 
 
 def aviso_de_fallo(titulo: str, error: str, registro: str) -> str:
@@ -42,8 +76,10 @@ def aviso_de_fallo(titulo: str, error: str, registro: str) -> str:
 
 
 def celda(texto: object) -> str:
-    """Texto seguro dentro de una celda de tabla Markdown."""
-    return " ".join(neutralizar(texto).split()).replace("|", "\\|")
+    """Texto seguro dentro de una celda de tabla Markdown (y en una línea de lista)."""
+    linea = " ".join(str(texto).split())
+    return "".join(_codigo_html(t) if es_codigo else neutralizar(t).replace("|", "\\|")
+                   for es_codigo, t in _trozos(linea))
 
 
 def codigo(texto: object) -> str:
