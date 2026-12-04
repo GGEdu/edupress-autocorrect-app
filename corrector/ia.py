@@ -38,7 +38,7 @@ def _post(url: str, clave: str, cuerpo: dict, timeout: float) -> dict:
         headers={
             "Content-Type": "application/json",
             "Authorization": f"Bearer {clave}",
-            "User-Agent": "edupress-autocorrect",
+            "User-Agent": "edupress-autocorrect-app",
         },
     )
     with urllib.request.urlopen(peticion, timeout=timeout) as r:

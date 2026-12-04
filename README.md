@@ -11,7 +11,7 @@ En los formularios, las skills y el agente se eligen en desplegables que se actu
 - **Nueva skill:** guarda en el repo cómo se corrige un tipo de práctica (revisar PHP, montaje de PC…). Un workflow la escribe en `skills/`, hace commit y cierra el issue.
 - **Nuevo agente:** lo mismo para un agente corrector propio, en `agentes/`.
 
-Todo corre en GitHub Actions de la copia privada de cada docente, gratis dentro de los minutos de GitHub Free. La IA es cualquier API compatible con OpenAI: NVIDIA, Google Gemini, Cloudflare, Groq y OpenRouter tienen capa gratuita. La formación asociada («Prompt, skill, agente y pipeline») está en [GGEdu/edupress-autocorrect](https://github.com/GGEdu/edupress-autocorrect).
+Todo corre en GitHub Actions de la copia privada de cada docente, gratis dentro de los minutos de GitHub Free. La IA es cualquier API compatible con OpenAI: NVIDIA, Google Gemini, Cloudflare, Groq y OpenRouter tienen capa gratuita.
 
 ## Puesta en marcha (sin git)
 
