@@ -77,6 +77,7 @@ def corregir(d: Path, config: dict, raiz: Path = RAIZ, pedir=ia.pedir) -> dict:
         "modelo": respuesta.modelo,
         "tokens_entrada": respuesta.tokens_entrada,
         "tokens_salida": respuesta.tokens_salida,
+        "restantes": respuesta.restantes,
     }
 
 

@@ -69,6 +69,36 @@ class Pedir(unittest.TestCase):
         self.assertEqual(esperas, [10.0])
 
 
+class Anthropic(unittest.TestCase):
+    def test_con_claude_no_envia_temperature_ni_modo_json(self):
+        cuerpo = ia._cuerpo("https://api.anthropic.com/v1/", "claude-haiku-5-5", MENSAJES)
+        self.assertNotIn("temperature", cuerpo)
+        self.assertNotIn("response_format", cuerpo)
+        self.assertEqual(cuerpo["max_tokens"], 8192)
+
+    def test_otros_proveedores_siguen_igual(self):
+        url = "https://api.cloudflare.com/client/v4/accounts/x/ai/v1"
+        cuerpo = ia._cuerpo(url, "@cf/meta/llama-3.3-70b-instruct-fp8-fast", MENSAJES)
+        self.assertEqual(cuerpo["temperature"], 0.2)
+        self.assertEqual(cuerpo["response_format"], {"type": "json_object"})
+        self.assertEqual(cuerpo["max_tokens"], 4096)
+
+
+class Restantes(unittest.TestCase):
+    def test_lee_las_cabeceras_de_openai_y_anthropic(self):
+        self.assertEqual(ia.restantes({"x-ratelimit-remaining-tokens": "12000",
+                                       "x-ratelimit-remaining-requests": "48"}), "12000 tokens y 48 peticiones")
+        self.assertEqual(ia.restantes({"anthropic-ratelimit-tokens-remaining": "900"}), "900 tokens")
+
+    def test_sin_cabeceras_no_dice_nada(self):
+        self.assertIsNone(ia.restantes({}))
+
+    def test_llega_hasta_la_respuesta(self):
+        with ServidorFalso([(200, respuesta_chat("{}"), {"x-ratelimit-remaining-tokens": "500"})]) as s:
+            r = ia.pedir(s.url, "k", "m", MENSAJES, esperar=sin_espera)
+        self.assertEqual(r.restantes, "500 tokens")
+
+
 class ExtraerJson(unittest.TestCase):
     def test_json_limpio(self):
         self.assertEqual(ia.extraer_json(json.dumps(CORRECCION))["nota"], 6)
