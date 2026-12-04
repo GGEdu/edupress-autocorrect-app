@@ -55,6 +55,13 @@ class Corregir(unittest.TestCase):
             with self.assertRaises(corregir.ErrorCorreccion):
                 corregir.corregir(trabajo(tmp), CONFIG, pedir=pedir_falso(["no", "tampoco"], []))
 
+    def test_una_respuesta_cortada_dice_que_se_corto(self):
+        def pedir(url, clave, modelo, mensajes):
+            return ia.Respuesta('{"nota": 6, "criterios": [', modelo, 100, 4096, cortada=True)
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaisesRegex(corregir.ErrorCorreccion, "cortado a medias.*IA_MODELO"):
+                corregir.corregir(trabajo(tmp), CONFIG, pedir=pedir)
+
     def test_skill_desconocida(self):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaisesRegex(corregir.catalogo.PiezaDesconocida, "Disponibles"):

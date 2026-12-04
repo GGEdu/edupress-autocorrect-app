@@ -33,7 +33,7 @@ aside: true
 
 | Dónde | Nombre | Valor |
 |---|---|---|
-| Secreto | `IA_CLAVE` | Token de Cloudflare (`cfut_…`) con el permiso *Workers AI* |
+| Secreto | `IA_CLAVE` | Token de Cloudflare (`cfut_…` o `cfat_…`) con el permiso *Workers AI* |
 | Variable | `IA_URL` | `https://api.cloudflare.com/client/v4/accounts/<ID>/ai/v1` |
 | Variable | `IA_MODELO` | `@cf/openai/gpt-oss-120b` (más fiable) o `@cf/meta/llama-3.3-70b-instruct-fp8-fast` (gasta menos) |
 
@@ -45,9 +45,11 @@ aside: true
 | Variable | `IA_URL` | `https://api.anthropic.com/v1` |
 | Variable | `IA_MODELO` | `claude-haiku-5-5` |
 
-El pie de cada corrección indica el modelo, los tokens gastados y, si el proveedor lo anuncia (Anthropic, OpenAI, Groq, OpenRouter), la cuota que queda. Cloudflare y NVIDIA no la anuncian: consúltala en su panel.
+El pie de cada corrección indica el modelo y los tokens gastados. Si el proveedor lo anuncia (OpenAI, Groq o Anthropic, por ejemplo), añade lo que queda de su límite de uso: es el límite por minuto o por día, que se renueva solo, no el saldo de la cuenta. Cloudflare y NVIDIA no lo anuncian; el consumo está en su panel.
 
-Con **Anthropic (Claude)** la clave empieza por `sk-ant-`. El corrector lo detecta por la `IA_URL` y no envía `temperature` ni el modo JSON, que Claude rechaza. Con **Cloudflare** el token empieza por `cfut_` y necesita el permiso *Workers AI*; el corrector le pide hasta 4096 tokens de salida, porque por defecto Workers AI corta en 256 y el JSON llegaría roto; sustituye `<ID>` por tu *Account ID*.
+Con **Anthropic (Claude)** la clave empieza por `sk-ant-`. El corrector lo detecta por la `IA_URL` y no envía `temperature` ni el modo JSON, que Claude rechaza. Con **Cloudflare** el token empieza por `cfut_` (o por `cfat_` si es un token de la cuenta; los antiguos no llevan prefijo) y necesita el permiso *Workers AI*. El corrector le pide hasta 4096 tokens de salida, porque por defecto Workers AI corta en 256 y el JSON llegaría roto. Sustituye `<ID>` por tu *Account ID*.
+
+Con cualquier otro proveedor, si el modelo no admite `temperature` o el modo JSON (le pasa, por ejemplo, a `gpt-5-mini` de OpenAI), el corrector repite la petición sin ellos. No hay que configurar nada.
 
 ## Ajustes
 

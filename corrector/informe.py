@@ -140,7 +140,7 @@ def pie(resultado: dict) -> str:
     if resultado.get("tokens_entrada") is not None:
         texto += f" Tokens: {resultado['tokens_entrada']} de entrada y {resultado.get('tokens_salida')} de salida."
     if resultado.get("restantes"):
-        texto += f" Quedan en el proveedor: {celda(resultado['restantes'])}."
+        texto += f" Límite del proveedor ahora mismo: quedan {celda(resultado['restantes'])}."
     return texto
 
 

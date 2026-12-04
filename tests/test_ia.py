@@ -68,20 +68,58 @@ class Pedir(unittest.TestCase):
             ia.pedir(s.url, "k", "m", MENSAJES, esperar=esperas.append)
         self.assertEqual(esperas, [10.0])
 
+    def test_si_rechaza_la_temperatura_repite_sin_ella_y_con_modo_json(self):
+        rechazo = {"error": {"message": "Unsupported value: 'temperature' does not support 0.2 with this model. "
+                                        "Only the default (1) value is supported.", "param": "temperature"}}
+        with ServidorFalso([(400, rechazo, None), (200, respuesta_chat("{}"), None)]) as s:
+            ia.pedir(s.url, "k", "gpt-5-mini", MENSAJES, esperar=sin_espera)
+        cuerpo = s.peticiones[1]["cuerpo"]
+        self.assertNotIn("temperature", cuerpo)
+        self.assertEqual(cuerpo["response_format"], {"type": "json_object"})
 
-class Anthropic(unittest.TestCase):
+    def test_quitar_temperatura_y_modo_json_no_gasta_intentos(self):
+        with ServidorFalso([(400, {"error": "temperature: must be 1"}, None),
+                            (400, {"error": "json_object is not supported"}, None),
+                            (200, respuesta_chat("{}"), None)]) as s:
+            ia.pedir(s.url, "k", "m", MENSAJES, intentos=1, esperar=sin_espera)
+        self.assertEqual(len(s.peticiones), 3)
+        self.assertFalse({"temperature", "response_format"} & set(s.peticiones[2]["cuerpo"]))
+
+    def test_un_400_sin_nada_que_quitar_falla_con_el_detalle(self):
+        with ServidorFalso([(400, {"error": "context too long"}, None)] * 2) as s:
+            with self.assertRaisesRegex(ia.ErrorIA, "HTTP 400: .*context too long"):
+                ia.pedir(s.url, "k", "m", MENSAJES, esperar=sin_espera)
+        self.assertEqual(len(s.peticiones), 2)  # la segunda, ya sin modo JSON
+
+    def test_marca_la_respuesta_que_se_corta_por_longitud(self):
+        cortada = respuesta_chat('{"nota": ')
+        cortada["choices"][0]["finish_reason"] = "length"
+        with ServidorFalso([(200, cortada, None), (200, respuesta_chat("{}"), None)]) as s:
+            primera = ia.pedir(s.url, "k", "m", MENSAJES, esperar=sin_espera)
+            segunda = ia.pedir(s.url, "k", "m", MENSAJES, esperar=sin_espera)
+        self.assertEqual((primera.cortada, segunda.cortada), (True, False))
+
+
+class Cuerpo(unittest.TestCase):
     def test_con_claude_no_envia_temperature_ni_modo_json(self):
         cuerpo = ia._cuerpo("https://api.anthropic.com/v1/", "claude-haiku-5-5", MENSAJES)
         self.assertNotIn("temperature", cuerpo)
         self.assertNotIn("response_format", cuerpo)
-        self.assertEqual(cuerpo["max_tokens"], 8192)
+        self.assertEqual(cuerpo["max_tokens"], 16000)
 
-    def test_otros_proveedores_siguen_igual(self):
-        url = "https://api.cloudflare.com/client/v4/accounts/x/ai/v1"
-        cuerpo = ia._cuerpo(url, "@cf/meta/llama-3.3-70b-instruct-fp8-fast", MENSAJES)
-        self.assertEqual(cuerpo["temperature"], 0.2)
-        self.assertEqual(cuerpo["response_format"], {"type": "json_object"})
-        self.assertEqual(cuerpo["max_tokens"], 4096)
+    def test_workers_ai_pide_salida_larga_directo_o_por_ai_gateway(self):
+        for url in ("https://api.cloudflare.com/client/v4/accounts/x/ai/v1",
+                    "https://gateway.ai.cloudflare.com/v1/x/pasarela/workers-ai/v1"):
+            cuerpo = ia._cuerpo(url, "@cf/meta/llama-3.3-70b-instruct-fp8-fast", MENSAJES)
+            self.assertEqual((cuerpo["temperature"], cuerpo["max_tokens"]), (0.2, 4096), url)
+            self.assertEqual(cuerpo["response_format"], {"type": "json_object"}, url)
+
+    def test_los_demas_siguen_igual_sin_max_tokens(self):
+        for url in ("https://integrate.api.nvidia.com/v1", "https://api.openai.com/v1",
+                    "https://gateway.ai.cloudflare.com/v1/x/pasarela/openai"):
+            cuerpo = ia._cuerpo(url, "m", MENSAJES)
+            self.assertNotIn("max_tokens", cuerpo, url)
+            self.assertEqual((cuerpo["temperature"], cuerpo["response_format"]), (0.2, {"type": "json_object"}), url)
 
 
 class Restantes(unittest.TestCase):

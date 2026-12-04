@@ -43,6 +43,9 @@ def _interpretar(respuesta: ia.Respuesta) -> dict:
     try:
         return resultado.normalizar(ia.extraer_json(respuesta.texto))
     except (ValueError, resultado.SalidaInvalida) as error:
+        if respuesta.cortada:  # el JSON llega roto: mejor decir por qué que el error de lectura
+            raise ErrorCorreccion("La respuesta del modelo se ha cortado a medias porque ha llegado a su límite "
+                                  "de longitud. Si vuelve a pasar, prueba otro modelo en la variable IA_MODELO.") from None
         raise ErrorCorreccion(str(error)) from None
 
 

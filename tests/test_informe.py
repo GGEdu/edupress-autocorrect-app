@@ -57,6 +57,9 @@ class Informe(unittest.TestCase):
     def test_pie_con_agente_skills_modelo_y_tokens(self):
         self.assertIn("Agente: corrector. Skills: corregir-con-rubrica, revisar-php. Modelo: falso/modelo. "
                       "Tokens: 1200 de entrada y 300 de salida.", informe.informe(RESULTADO))
+        self.assertNotIn("Límite del proveedor", informe.informe(RESULTADO))
+        self.assertTrue(informe.pie({**RESULTADO, "restantes": "12000 tokens y 48 peticiones"}).endswith(
+            " Límite del proveedor ahora mismo: quedan 12000 tokens y 48 peticiones."))
 
     def test_aviso_de_fallo_neutraliza_el_error(self):
         texto = informe.aviso_de_fallo("Ha fallado.", "puntos: @alguien <img src=x> [x](http://e)", "https://registro")

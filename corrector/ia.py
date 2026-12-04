@@ -23,22 +23,44 @@ def _es_anthropic(url_base: str) -> bool:
     return "anthropic.com" in url_base.lower()
 
 
+def _es_workers_ai(url_base: str) -> bool:
+    """La API de Workers AI, directa o por AI Gateway. No cuenta AI Gateway hacia otro proveedor
+    (…/openai, …/compat): a OpenAI no se le puede enviar max_tokens con sus modelos que razonan."""
+    url = url_base.lower()
+    return "api.cloudflare.com" in url or "/workers-ai" in url
+
+
 def _cuerpo(url_base: str, modelo: str, mensajes: list[dict]) -> dict:
     """Cuerpo de la petición. La capa compatible de Anthropic rechaza (HTTP 400) `temperature`
     por debajo de 1 en los modelos actuales y `response_format` de tipo json_object, así que
-    con Claude no se envían; el JSON se saca igualmente del texto con extraer_json."""
+    con Claude no se envían; el JSON se saca igualmente del texto con extraer_json. Los modelos
+    Claude 5 razonan por defecto y ese razonamiento cuenta dentro de max_tokens: de ahí el margen."""
     if _es_anthropic(url_base):
-        return {"model": modelo, "messages": mensajes, "max_tokens": 8192}
+        return {"model": modelo, "messages": mensajes, "max_tokens": 16000}
     cuerpo = {
         "model": modelo,
         "messages": mensajes,
         "temperature": 0.2,
         "response_format": {"type": "json_object"},
     }
-    if "cloudflare.com" in url_base.lower():
+    if _es_workers_ai(url_base):
         # Workers AI corta la salida en 256 tokens si no se indica otra cosa: el JSON llega roto.
         cuerpo["max_tokens"] = 4096
     return cuerpo
+
+
+# Lo que se puede quitar si el proveedor responde 400. Hay modelos que solo admiten la temperatura
+# por defecto (los de OpenAI que razonan, Claude 4.7 y posteriores) y proveedores sin modo JSON.
+OPTATIVOS = ("temperature", "response_format")
+
+
+def _sobrante(detalle: str, cuerpo: dict) -> str | None:
+    """El parámetro que hay que quitar tras un 400: el que nombre el error o, si no nombra
+    ninguno, el modo JSON, que es lo que más proveedores rechazan. None si no queda nada que quitar."""
+    for parametro in OPTATIVOS:
+        if parametro in cuerpo and parametro in detalle:
+            return parametro
+    return "response_format" if "response_format" in cuerpo else None
 
 
 class ErrorIA(Exception):
@@ -51,11 +73,13 @@ class Respuesta:
     modelo: str
     tokens_entrada: int | None
     tokens_salida: int | None
-    restantes: str | None = None  # cuota que el proveedor dice que queda, si la anuncia
+    restantes: str | None = None  # lo que queda del límite por minuto o por día, si el proveedor lo anuncia
+    cortada: bool = False  # el modelo llegó a su límite de longitud y dejó la respuesta a medias
 
 
-# Cabeceras con lo que queda de cuota. OpenAI, Groq y OpenRouter usan las x-ratelimit-*;
-# Anthropic, las suyas. Cloudflare y NVIDIA no anuncian lo que queda.
+# Cabeceras con lo que queda del límite de uso (por minuto o por día, según el proveedor; no es el
+# saldo de la cuenta). OpenAI, Groq y la capa compatible de Anthropic, entre otros, usan las
+# x-ratelimit-*; la API propia de Anthropic, las suyas. Cloudflare y NVIDIA no lo anuncian.
 CABECERAS_RESTANTES = (
     ("tokens", ("x-ratelimit-remaining-tokens", "anthropic-ratelimit-tokens-remaining")),
     ("peticiones", ("x-ratelimit-remaining-requests", "anthropic-ratelimit-requests-remaining")),
@@ -123,7 +147,7 @@ def _texto(datos: dict) -> str:
 def pedir(url_base: str, clave: str, modelo: str, mensajes: list[dict], *,
           intentos: int = 3, timeout: float = ESPERA_MAXIMA, esperar=time.sleep) -> Respuesta:
     """Una petición de chat. Reintenta 429, 5xx, cortes de red y respuestas que no son JSON.
-    Si el proveedor no admite el modo JSON, repite sin él (eso no cuenta como intento)."""
+    Si el proveedor rechaza la temperatura o el modo JSON, repite sin ellos (no cuenta como intento)."""
     url = url_base.rstrip("/") + "/chat/completions"
     cuerpo = _cuerpo(url_base, modelo, mensajes)
     fallidos = 0
@@ -133,8 +157,9 @@ def pedir(url_base: str, clave: str, modelo: str, mensajes: list[dict], *,
         except urllib.error.HTTPError as error:
             detalle = error.read().decode("utf-8", "replace")
             error.close()
-            if error.code in (400, 422) and "response_format" in cuerpo:
-                cuerpo = {k: v for k, v in cuerpo.items() if k != "response_format"}
+            sobra = _sobrante(detalle, cuerpo) if error.code in (400, 422) else None
+            if sobra:
+                cuerpo = {k: v for k, v in cuerpo.items() if k != sobra}
                 continue
             fallidos += 1
             if error.code in REINTENTABLES and fallidos < intentos:
@@ -159,7 +184,15 @@ def pedir(url_base: str, clave: str, modelo: str, mensajes: list[dict], *,
         tokens_entrada=uso.get("prompt_tokens"),
         tokens_salida=uso.get("completion_tokens"),
         restantes=restantes(cabeceras),
+        cortada=_motivo_de_fin(datos) in ("length", "max_tokens"),
     )
+
+
+def _motivo_de_fin(datos: dict) -> str | None:
+    try:
+        return datos["choices"][0].get("finish_reason")
+    except (KeyError, IndexError, TypeError, AttributeError):
+        return None
 
 
 def extraer_json(texto: str) -> dict:

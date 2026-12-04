@@ -18,6 +18,7 @@ Cuando algo no sale, la app avisa: en el propio issue si usaste un formulario, o
 | El proveedor no encuentra el modelo (HTTP 404) | Revisa `IA_URL` e `IA_MODELO` ([proveedores](../instalacion/4-proveedor)) |
 | El proveedor ha limitado las peticiones (HTTP 429) | Se acabó la cuota gratuita o hay demasiadas seguidas. Espera, cambia de modelo o baja `IA_PARALELO` ([ajustes](../instalacion/4-proveedor#ajustes)) |
 | No se pudo hablar con … TimeoutError | El modelo tardó más de 5 minutos en responder en los tres intentos: la capa gratuita va lenta. Vuelve a corregir más tarde (en una práctica, *Actions → Corregir entregas subidas → Run workflow*) o usa otro modelo |
+| La respuesta del modelo se ha cortado a medias | El modelo llegó a su límite de longitud, a menudo por razonar mucho antes de contestar. Vuelve a corregir o usa otro modelo en `IA_MODELO` |
 | Faltan apartados del formulario | Vuelve a crear el issue con todos los campos obligatorios |
 | No existe la skill o el agente | Créalo antes con su formulario ([paso 1](./1-skills), [paso 2](./2-agente)) |
 | Tiene N agentes y el tope es M | Quita agentes con «Nueva práctica» (mismo nombre) o sube la variable `IA_AGENTES_MAX` ([ajustes](../instalacion/4-proveedor#ajustes)) |
