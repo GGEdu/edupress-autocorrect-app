@@ -19,7 +19,7 @@ class Informe(unittest.TestCase):
         self.assertIn("## Corrección de A07: 7,5 / 10", informe.informe(RESULTADO))
 
     def test_tabla_escapa_barras_y_pone_la_evidencia_en_codigo(self):
-        self.assertIn("| Funciona \\| casos | 4,5 / 5 | ` return true; siempre ` |", informe.informe(RESULTADO))
+        self.assertIn("| Funciona &#124; casos | 4,5 / 5 | ` return true; siempre ` |", informe.informe(RESULTADO))
 
     def test_evidencia_con_comillas_invertidas_usa_valla_mas_larga(self):
         self.assertEqual(informe.codigo("a `b` c"), "`` a `b` c ``")
@@ -43,7 +43,16 @@ class Informe(unittest.TestCase):
         texto = informe.celda("`<img src=x onerror=alert(1)>` y `a|b` y `@profe` y c|d")
         for peligro in ("<img", "a|b", "@profe"):
             self.assertNotIn(peligro, texto)
-        self.assertIn("c\\|d", texto)
+        self.assertIn("c&#124;d", texto)
+
+    def test_una_barra_invertida_delante_no_parte_la_tabla(self):
+        for funcion in (informe.celda, informe.codigo):
+            self.assertNotIn("|", funcion("a \\| 10 / 10 | b"), funcion.__name__)
+
+    def test_neutraliza_los_enlaces_por_referencia(self):
+        texto = informe.neutralizar("[aquí][x] y [aquí][]\n\n[x]: http://e")
+        for peligro in ("][", "]:"):
+            self.assertNotIn(peligro, texto)
 
     def test_una_comilla_sin_cierre_o_escapada_no_abre_codigo(self):
         self.assertEqual(informe.celda("a ` <b> c"), "a ` &lt;b> c")
@@ -84,6 +93,8 @@ class Informe(unittest.TestCase):
     def test_detecta_la_clave_en_el_comentario(self):
         with self.assertRaises(informe.FugaDeSecreto):
             informe.comprobar_fugas("clave nvapi-123456789", {"IA_CLAVE": "nvapi-123456789"})
+        with self.assertRaises(informe.FugaDeSecreto):
+            informe.comprobar_fugas("clave nvapi-123456789", {"IA_CLAVE": "nvapi-123456789\n"})
         informe.comprobar_fugas("nada", {"IA_CLAVE": "nvapi-123456789", "GH_TOKEN": ""})
 
 
