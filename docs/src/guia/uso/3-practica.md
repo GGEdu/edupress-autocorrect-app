@@ -50,4 +50,10 @@ Vuelve a enviar el formulario con el **mismo nombre**. Se reemplazan el enunciad
 
 ## Enunciado o rúbrica en PDF o Word
 
-Súbelos a la carpeta de la práctica con los nombres `enunciado`, `solucion` o `rubrica` (`rubrica.pdf`, `enunciado.docx`). Si hay dos con el mismo nombre, gana el de texto que escribe el formulario.
+El formulario guarda los tres como texto (`enunciado.md`, `solucion.md` y `rubrica.md`), y ese texto es el que se usa. Para que cuente tu PDF o tu Word:
+
+1. Crea la práctica con el formulario. En ese campo basta una frase.
+2. Sube tu fichero a `practicas/<nombre>/` con el mismo nombre: `rubrica.pdf`, `enunciado.docx`.
+3. Borra el de texto: ábrelo y pulsa **⋯ → Delete file**.
+
+Si vuelves a enviar el formulario, el texto se crea otra vez y hay que borrarlo de nuevo.

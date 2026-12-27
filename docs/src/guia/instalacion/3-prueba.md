@@ -24,13 +24,15 @@ Un comentario como este:
 
 > **Corrección de A99: 7,5 / 10**
 >
+> **Alertas para el docente**, si las hay
+>
 > | Criterio | Puntos | Evidencia | Justificación |
 > |---|---|---|---|
 > | Funciona con números primos y compuestos | 4 / 4 | `for ($i = 2; …)` | Prueba los divisores… |
 > | Trata bien 0, 1 y los negativos | 1,5 / 3 | `if ($n <= 0) …` | Con 1 devuelve true… |
 > | … | | | |
 >
-> **Comentario para el alumno** · **Alertas para el docente**
+> **Comentario para el alumno**
 
 Las cifras dependen del modelo; lo importante es que llegue el comentario.
 

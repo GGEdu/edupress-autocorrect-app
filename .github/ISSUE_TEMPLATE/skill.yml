@@ -7,12 +7,12 @@ body:
       value: |
         Una skill explica **cómo se corrige un tipo de práctica**: qué hay que comprobar y qué errores son típicos. Por ejemplo, `revisar-php` o `montaje-pc`. La rúbrica no va aquí: va en cada corrección.
 
-        Al crear el issue, un workflow guarda la skill en `skills/<nombre>/`, hace commit y cierra el issue.
+        Al crear el issue, la app guarda la skill en `skills/<nombre>/` y cierra el issue.
   - type: input
     id: nombre
     attributes:
       label: Nombre de la skill
-      description: Corto, en minúsculas y con guiones. Es el que escribirás en las correcciones.
+      description: Corto, en minúsculas y con guiones. Es el que verás en los desplegables.
       placeholder: montaje-pc
     validations:
       required: true
