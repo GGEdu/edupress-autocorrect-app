@@ -1,5 +1,8 @@
+import http.client
 import json
 import unittest
+import urllib.error
+from unittest import mock
 
 from apoyo import CORRECCION, ServidorFalso, respuesta_chat
 
@@ -61,6 +64,57 @@ class Pedir(unittest.TestCase):
             with self.assertRaisesRegex(ia.ErrorIA, "No se pudo hablar"):
                 ia.pedir(s.url, "k", "m", MENSAJES, esperar=sin_espera)
         self.assertEqual(len(s.peticiones), 3)
+
+    def test_reintenta_los_fallos_pasajeros(self):
+        for codigo in (408, 500, 520, 524, 529):
+            with ServidorFalso([(codigo, {}, None), (200, respuesta_chat("{}"), None)]) as s:
+                self.assertEqual(ia.pedir(s.url, "k", "m", MENSAJES, esperar=sin_espera).texto, "{}", codigo)
+
+    def test_un_error_que_llega_a_medias_tambien_se_reintenta(self):
+        roto = mock.Mock(side_effect=http.client.IncompleteRead(b""))
+        with ServidorFalso([(503, {}, None), (200, respuesta_chat("{}"), None)]) as s:
+            with mock.patch.object(urllib.error.HTTPError, "read", roto, create=True):
+                self.assertEqual(ia.pedir(s.url, "k", "m", MENSAJES, esperar=sin_espera).texto, "{}")
+
+    def test_un_error_dentro_de_un_200(self):
+        pasajero = {"error": {"code": 502, "message": "Provider returned error"}}
+        with ServidorFalso([(200, pasajero, None), (200, respuesta_chat("{}"), None)]) as s:
+            self.assertEqual(ia.pedir(s.url, "k", "m", MENSAJES, esperar=sin_espera).texto, "{}")
+        with ServidorFalso([(200, {"error": {"code": 401, "message": "No auth"}}, None)]) as s:
+            with self.assertRaisesRegex(ia.ErrorIA, "rechaza la clave"):
+                ia.pedir(s.url, "k", "m", MENSAJES, esperar=sin_espera)
+
+    def test_no_sigue_redirecciones(self):
+        with ServidorFalso([(200, respuesta_chat("{}"), None)]) as otro:
+            with ServidorFalso([(302, {}, {"Location": otro.url + "/chat/completions"})]) as s:
+                with self.assertRaisesRegex(ia.ErrorIA, "HTTP 302"):
+                    ia.pedir(s.url, "k", "m", MENSAJES, esperar=sin_espera)
+            self.assertEqual(otro.peticiones, [])
+
+    def test_vacia_porque_se_ha_cortado(self):
+        datos = respuesta_chat("")
+        datos["choices"][0]["finish_reason"] = "length"
+        with ServidorFalso([(200, datos, None), (200, respuesta_chat(""), None)]) as s:
+            for motivo in ("cortado a medias", "respuesta vacía"):
+                with self.assertRaisesRegex(ia.ErrorIA, motivo):
+                    ia.pedir(s.url, "k", "m", MENSAJES, esperar=sin_espera)
+
+    def test_el_error_del_proveedor_no_repite_la_clave(self):
+        for codigo in (400, 200):
+            error = {"error": {"message": "x" * 260 + " Invalid key nvapi-123456789", "code": 400}}
+            with ServidorFalso([(codigo, error, None)] * 2) as s:
+                with self.assertRaises(ia.ErrorIA) as caso:
+                    ia.pedir(s.url, "nvapi-123456789", "m", MENSAJES, esperar=sin_espera)
+            self.assertNotIn("nvapi", str(caso.exception))
+
+    def test_un_json_roto_se_explica(self):
+        with self.assertRaisesRegex(ValueError, "JSON que no se entiende"):
+            ia.extraer_json('{"nota": }')
+
+    def test_el_aviso_no_cita_la_clave(self):
+        with self.assertRaises(ia.ErrorIA) as caso:
+            ia.pedir("http://127.0.0.1:9/v1", "nvapi-uno\nnvapi-dos", "m", MENSAJES, esperar=sin_espera)
+        self.assertNotIn("nvapi", str(caso.exception))
 
     def test_retry_after_invalido_usa_la_espera_por_defecto(self):
         esperas = []

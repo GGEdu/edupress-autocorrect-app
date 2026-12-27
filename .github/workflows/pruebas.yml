@@ -1,0 +1,23 @@
+name: Pruebas
+
+# Solo en el repo original: las copias de los docentes no necesitan pasarlas.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  corrector:
+    if: github.repository == 'GGEdu/edupress-autocorrect-app'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # pdftotext: sin él, las pruebas de PDF se saltan.
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
+      - run: python3 -m unittest discover tests

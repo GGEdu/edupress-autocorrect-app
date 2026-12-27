@@ -1,8 +1,12 @@
 import csv
 import io
 import json
+import os
+import shutil
 import subprocess
+import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -102,7 +106,8 @@ class Robustez(unittest.TestCase):
             datos = json.loads((Path(salida) / "primos" / "resultados.json").read_text(encoding="utf-8"))
         self.assertEqual(errores, [])
         self.assertEqual([r["alumno"] for r in datos], ["A07", "A20"])
-        self.assertEqual(datos[0]["ficheros"], ["A07.php", "A07.pdf"])
+        self.assertEqual(datos[0]["ficheros"], ["A07.pdf", "A07.php"])
+        self.assertIn("A07.pdf", datos[0]["alertas"][0])  # se corrige con lo que se ha podido leer, y se dice
         self.assertIn("no es un ZIP válido", datos[1]["error"])
         self.assertEqual(len(llamadas), 1)
 
@@ -116,6 +121,66 @@ class Robustez(unittest.TestCase):
             [r] = json.loads((Path(salida) / "primos" / "resultados.json").read_text(encoding="utf-8"))
         self.assertIn("Error inesperado (KeyError)", r["error"])
 
+    def corregir(self, extra: dict[str, bytes], claves: list[str], pedir=None, **opciones):
+        llamadas = []
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as salida:
+            raiz = repo_con_practica(tmp)
+            for nombre, contenido in extra.items():
+                (raiz / "practicas" / "primos" / "entregas" / nombre).write_bytes(contenido)
+            errores = corregir_entregas.corregir_practicas({"primos": claves}, Path(salida), CONFIG, raiz=raiz,
+                                                           pedir=pedir or pedir_falso(llamadas), entorno={}, **opciones)
+            datos = json.loads((Path(salida) / "primos" / "resultados.json").read_text(encoding="utf-8"))
+        return errores, llamadas, {r["alumno"]: r for r in datos}
+
+    def test_lo_que_no_se_puede_leer_no_se_corrige(self):
+        _, llamadas, r = self.corregir({"A20.png": b"\x89PNG"}, ["A07.php", "A20.png"])
+        self.assertEqual(len(llamadas), 1)
+        self.assertNotIn("nota", r["A20"])
+        self.assertIn("No se ha podido leer ningún fichero", r["A20"]["error"])
+
+    def test_la_segunda_subida_de_un_alumno_se_corrige_con_la_primera(self):
+        _, llamadas, r = self.corregir({"A07.md": b"# Memoria"}, ["A07.md"])
+        self.assertEqual(list(r), ["A07"])
+        self.assertEqual(r["A07"]["ficheros"], ["A07.md", "A07.php"])
+        self.assertIn("<?php // A07", llamadas[0][1]["content"])
+
+    def test_un_nombre_raro_o_una_respuesta_rara_no_dejan_sin_notas_a_los_demas(self):
+        def pedir(url, clave, modelo, mensajes):
+            rara = {"error": None, "agentes": 5, "ficheros": 3, "comentario_alumno": "\ud83d"}
+            return ia.Respuesta(json.dumps({**CORRECCION, **rara}), modelo, 1, 1)
+        errores, _, r = self.corregir({os.fsdecode(b"A\xf1o.php"): b"<?php"}, ["A07.php", os.fsdecode(b"A\xf1o.php")], pedir)
+        self.assertEqual(errores, [])
+        self.assertEqual({a: x["nota"] for a, x in r.items()}, {"A07": 6, "A?o": 6})
+
+    def test_pasado_el_tiempo_no_se_empiezan_mas_y_se_publica_lo_hecho(self):
+        _, llamadas, r = self.corregir({}, ["A07.php"], limite=time.monotonic() - 1)
+        self.assertEqual(llamadas, [])
+        self.assertIn("No ha dado tiempo", r["A07"]["error"])
+
+    def test_avisa_a_quien_se_puntua_sobre_otro_maximo(self):
+        corta = {**CORRECCION, "criterios": CORRECCION["criterios"][:1], "nota": 4, "nota_maxima": 5}
+        def pedir(url, clave, modelo, mensajes):
+            return ia.Respuesta(json.dumps(corta if "A08" in mensajes[1]["content"] else CORRECCION), modelo, 1, 1)
+        _, _, r = self.corregir({"A10.php": b"<?php"}, ["A07.php", "A08.zip", "A10.php"], pedir)
+        self.assertEqual([len(r[a]["alertas"]) for a in ("A07", "A08", "A10")], [0, 1, 0])
+        self.assertIn("sobre 5 y otras de la misma práctica, sobre 10", r["A08"]["alertas"][0])
+        _, _, r = self.corregir({}, ["A07.php", "A08.zip"], pedir)  # con dos no se sabe cuál falla
+        self.assertEqual([len(x["alertas"]) for x in r.values()], [1, 1])
+
+    def test_ia_paralelo_mal_escrito_es_un_aviso(self):
+        self.assertEqual(corregir_entregas.entregas_a_la_vez({}), 4)
+        self.assertEqual(corregir_entregas.entregas_a_la_vez({"IA_PARALELO": " 2 "}), 2)
+        for malo in ("cuatro", "0", "-1", "²"):
+            with self.assertRaisesRegex(corregir_entregas.ErrorLote, "IA_PARALELO"):
+                corregir_entregas.entregas_a_la_vez({"IA_PARALELO": malo})
+
+    def test_las_alertas_sobreviven_al_recorte_del_comentario(self):
+        r = {**CORRECCION, "alumno": "A1", "ficheros": ["x" * 90_000] * 30, "alertas": ["Ojo."], "comentario_alumno": "y" * 90_000}
+        texto = corregir_entregas.comentario(r)
+        self.assertEqual(len(texto), corregir_entregas.MAX_COMENTARIO)
+        self.assertIn("- Ojo.", texto)
+        self.assertIn("y 10 más", texto)
+
     def test_csv_no_deja_formulas(self):
         texto = corregir_entregas.notas_csv([{"alumno": "=HYPERLINK(1)", "alertas": ["@x"], "error": "+1"}])
         self.assertIn("'=HYPERLINK(1);—;—;'@x;'+1", texto)
@@ -125,6 +190,28 @@ class Robustez(unittest.TestCase):
         texto = corregir_entregas.resumen("p", muchos, "")
         self.assertIn("| … y 50 más en el CSV | | |", texto)
         self.assertNotIn("| A449 |", texto)
+
+
+class Programa(unittest.TestCase):
+    """La orden entera, como la lanza el workflow."""
+
+    def lanzar(self, *argumentos: str, **entorno: str) -> tuple[int, str]:
+        with tempfile.TemporaryDirectory() as salida:
+            r = subprocess.run([sys.executable, str(RAIZ / "corrector" / "corregir_entregas.py"), *argumentos, salida],
+                               capture_output=True, text=True, env={"PATH": os.environ["PATH"], **entorno})
+            error = Path(salida) / "error.txt"
+            return r.returncode, error.read_text(encoding="utf-8") if error.is_file() else ""
+
+    def test_los_fallos_de_configuracion_dejan_su_motivo(self):
+        practica = RAIZ / "practicas" / "prueba-del-programa"
+        self.addCleanup(shutil.rmtree, practica, ignore_errors=True)
+        (practica / "entregas").mkdir(parents=True)
+        (practica / "entregas" / "A01.php").write_text("<?php", encoding="utf-8")
+        for entorno, motivo in (({}, "Falta la clave de IA"), ({"IA_CLAVE": "a b"}, "mal guardada"),
+                                ({"IA_CLAVE": "k", "IA_PARALELO": "cuatro"}, "IA_PARALELO")):
+            codigo, error = self.lanzar("--practica", practica.name, **entorno)
+            self.assertEqual(codigo, 1, motivo)
+            self.assertIn(motivo, error)
 
 
 class RutasCambiadas(unittest.TestCase):

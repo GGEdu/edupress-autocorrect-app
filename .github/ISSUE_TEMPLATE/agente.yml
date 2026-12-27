@@ -7,7 +7,7 @@ body:
       value: |
         Un agente es **quién corrige y cómo trabaja**: su papel, su tono y las skills que usa siempre. Normalmente basta con el agente `corrector`; crea uno propio solo si tu forma de corregir es distinta. Lo que cambia de una práctica a otra va en una skill.
 
-        Al crear el issue, un workflow guarda el agente en `agentes/<nombre>.md`, hace commit y cierra el issue.
+        Al crear el issue, la app guarda el agente en `agentes/<nombre>.md` y cierra el issue.
   - type: input
     id: nombre
     attributes:
@@ -30,8 +30,8 @@ body:
       label: Skills que usa siempre
       description: |
         Las que el agente aplica en todas sus correcciones. Conviene incluir `corregir-con-rubrica`.
-        - `corregir-con-rubrica`: Puntúa la entrega de un alumno criterio a criterio con la rúbrica del docente, usando el enunciado y la solución de referencia. Úsala siemp…
-        - `montaje-pc`: Comprueba si la lista de componentes de un PC que propone el alumno es compatible y adecuada al uso que pide el enunciado. Úsala en práctic…
+        - `corregir-con-rubrica`: Puntúa la entrega de un alumno criterio a criterio con la rúbrica del docente, usando el enunciado y la solución de referencia.
+        - `montaje-pc`: Comprueba si la lista de componentes de un PC que propone el alumno es compatible y adecuada al uso que pide el enunciado.
         - `revisar-php`: Revisa un programa PHP del alumno razonando qué hace con los casos del enunciado. Úsala en prácticas de programación en PHP.
       multiple: true
       options:

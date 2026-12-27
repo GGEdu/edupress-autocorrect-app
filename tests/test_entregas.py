@@ -1,9 +1,12 @@
+import os
 import tempfile
+import tracemalloc
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from apoyo import RAIZ  # noqa: F401  (añade corrector/ al path)
-from documentos import docx, zip_de
+from documentos import docx, zip_de, zip_que_miente
 
 import entregas
 
@@ -72,6 +75,7 @@ class Expandir(unittest.TestCase):
             [e] = entregas.expandir(carpeta(tmp, {"A04.zip": contenido}), "A04.zip")
         self.assertEqual((e.alumno, e.ficheros), ("A04", ("A01.php", "A02/index.php", "A03.zip")))
         self.assertIn("### Fichero: A03.zip\n\n[Fichero binario", e.texto)  # el ZIP de dentro no se abre
+        self.assertIn("A03.zip", e.avisos[0])
 
     def test_zip_ignora_rutas_peligrosas(self):
         contenido = zip_de({"../../fuera.php": b"malo", "/abs.php": b"malo", "A01.php": b"bueno"})
@@ -98,17 +102,35 @@ class Expandir(unittest.TestCase):
         self.assertIn("no es un ZIP válido", a09.error)
         self.assertEqual((a10.alumno, a10.ficheros, a10.error), ("A10", ("main.php",), ""))
 
-    def test_el_tope_es_comun_a_toda_la_subida(self):
-        zip_alumno = zip_de({"x.php": b"x" * 60})
+    def test_quien_pasa_del_tope_se_queda_sin_corregir_solo_el(self):
         with tempfile.TemporaryDirectory() as tmp:
-            raiz = carpeta(tmp, {"A01.zip": zip_alumno, "A02.zip": zip_alumno})
-            holgado = entregas.Presupuesto(bytes_max=10_000)
-            for clave in ("A01.zip", "A02.zip"):
-                entregas.expandir(raiz, clave, holgado)
-            justo = entregas.Presupuesto(bytes_max=2 * len(zip_alumno) + 60)  # cabe A01 entero, pero no A02
-            entregas.expandir(raiz, "A01.zip", justo)
-            with self.assertRaises(entregas.PresupuestoAgotado):
-                entregas.expandir(raiz, "A02.zip", justo)
+            raiz = carpeta(tmp, {"A01.zip": zip_de({"x.php": b"x" * 600}), "A02/a.php": b"a", "A02/b.php": b"b"})
+            [grande] = entregas.expandir(raiz, "A01.zip", entregas.Presupuesto(bytes_max=1000))
+            [muchos] = entregas.expandir(raiz, "A02", entregas.Presupuesto(ficheros_max=1))
+        self.assertEqual((grande.alumno, grande.codigo, grande.texto), ("A01", "too_large", ""))
+        self.assertIn("ocupa más de", grande.error)
+        self.assertEqual((muchos.alumno, muchos.codigo), ("A02", "too_large"))
+        self.assertIn("tiene más de", muchos.error)
+
+    def test_un_zip_que_miente_sobre_su_tamano_no_llena_la_memoria(self):
+        datos = zip_que_miente("x.txt", b"\0" * (60 * 1024 * 1024), 1000)
+        with tempfile.TemporaryDirectory() as tmp:
+            raiz = carpeta(tmp, {"A01.zip": datos})
+            tracemalloc.start()
+            try:
+                [e] = entregas.expandir(raiz, "A01.zip")
+                self.assertLess(tracemalloc.get_traced_memory()[1], 5 * 1024 * 1024)
+            finally:
+                tracemalloc.stop()
+        self.assertEqual(e.codigo, "invalid_zip")
+
+    def test_un_nombre_que_no_es_utf8_se_puede_escribir(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            raiz = carpeta(tmp, {"A01/ok.php": b"x"})
+            (raiz / "A01" / os.fsdecode(b"a\xf1o.php")).write_bytes(b"y")
+            [e] = entregas.expandir(raiz, "A01")
+        self.assertEqual(e.ficheros, ("a?o.php", "ok.php"))
+        e.texto.encode("utf-8")
 
     def test_enlaces_simbolicos_se_ignoran(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -129,10 +151,89 @@ class Expandir(unittest.TestCase):
         self.assertEqual([(e.alumno, e.ficheros) for e in unidas], [("A07", ("a.php", "a.pdf")), ("A08", ("b",))])
         self.assertEqual(unidas[0].texto, "uno\n\ndos")
 
+    def test_unir_conserva_los_errores_y_los_avisos_de_cada_parte(self):
+        [e] = entregas.unir([entregas.Entrega("A07", "uno", ("a.php",), avisos=("Aviso.",)),
+                             entregas.Entrega("A07", "", ("a.pdf",), error="No se ha podido leer a.pdf.", codigo="unreadable")])
+        self.assertEqual((e.texto, e.error, e.avisos), ("uno", "", ("Aviso.", "No se ha podido leer a.pdf.")))
+        [e] = entregas.unir([entregas.Entrega("A07", "", ("a.png",), error="Uno.", codigo="unreadable"),
+                             entregas.Entrega("A07", "", (), error="Dos.", codigo="empty")])
+        self.assertEqual((e.error, e.codigo, e.ficheros), ("Uno. Dos.", "unreadable", ("a.png",)))
+
+    def test_unir_avisa_si_junto_es_demasiado_largo(self):
+        [e] = entregas.unir([entregas.Entrega("A07", "x" * 40_000, ("a",)), entregas.Entrega("A07", "y" * 40_000, ("b",))])
+        self.assertTrue(e.texto.endswith("[… entrega recortada: es demasiado larga]"))
+        self.assertIn("demasiado largo", e.avisos[0])
+
     def test_entrega_larga_se_recorta(self):
         with tempfile.TemporaryDirectory() as tmp:
             [e] = entregas.expandir(carpeta(tmp, {"A.txt": b"x" * (entregas.MAX_TEXTO + 10)}), "A.txt")
         self.assertTrue(e.texto.endswith("[… entrega recortada: es demasiado larga]"))
+        self.assertIn("60.000 caracteres. Se han quedado fuera, enteros o en parte: A.txt.", e.avisos[0])
+
+    def test_lo_que_queda_fuera_del_recorte_se_nombra(self):
+        contenido = {"A01/a.txt": b"a" * 100, "A01/b.log": b"b" * 70_000, "A01/c.php": b"<?php // c", "A01/d.php": b"<?php // d"}
+        with tempfile.TemporaryDirectory() as tmp:
+            [e] = entregas.expandir(carpeta(tmp, contenido), "A01")
+        self.assertNotIn("<?php", e.texto)
+        self.assertIn("en parte: b.log, c.php, d.php.", e.avisos[0])
+
+    def test_dependencias_y_ficheros_generados_no_gastan_el_espacio(self):
+        proyecto = {"app/User.php": b"<?php // modelo", "composer.lock": b"x" * 70_000, "routes/web.php": b"<?php // rutas",
+                    "vendor/laravel/a.php": b"x" * 70_000, ".git/config": b"x", "web/node_modules/b.js": b"x"}
+        with tempfile.TemporaryDirectory() as tmp:
+            raiz = carpeta(tmp, {"A01.zip": zip_de({f"p\\{r}".replace("/", "\\"): d for r, d in proyecto.items()}),
+                                 **{f"A02/{r}": d for r, d in proyecto.items()},
+                                 "A03.zip": zip_de({"vendor/a.php": b"x"})})
+            for clave in ("A01.zip", "A02"):
+                [e] = entregas.expandir(raiz, clave, entregas.Presupuesto(ficheros_max=5))
+                self.assertEqual((e.ficheros, e.error, e.avisos), (("app/User.php", "routes/web.php"), "", ()), clave)
+                self.assertIn("rutas", e.texto)
+                self.assertTrue(e.texto.startswith("[No se incluyen dependencias ni ficheros generados: "
+                                                   ".git/, composer.lock, node_modules/, vendor/]"))
+            [solo] = entregas.expandir(raiz, "A03.zip")
+        self.assertEqual(solo.codigo, "empty")
+        self.assertIn("vendor/", solo.error)
+
+    def test_si_no_se_lee_nada_hay_error_y_no_texto(self):
+        casos = {"A01.png": b"\x89PNG", "A02.docx": b"roto", "A03.php": b"  \n", "A04.zip": zip_de({"a.png": b"x", "b.docx": b"roto"})}
+        with tempfile.TemporaryDirectory() as tmp:
+            raiz = carpeta(tmp, casos)
+            leidas = {clave: entregas.expandir(raiz, clave)[0] for clave in casos}
+        self.assertEqual({c: (e.texto, e.codigo) for c, e in leidas.items()},
+                         {"A01.png": ("", "unreadable"), "A02.docx": ("", "unreadable"), "A03.php": ("", "empty"),
+                          "A04.zip": ("", "unreadable")})
+        self.assertIn("A01.png (no es texto)", leidas["A01.png"].error)
+        self.assertIn("el documento está dañado", leidas["A02.docx"].error)
+
+    def test_lo_que_no_se_lee_de_una_entrega_va_en_los_avisos(self):
+        contenido = {"A01/index.php": b"<?php", "A01/memoria.docx": b"roto", **{f"A01/img/{i}.png": b"x" for i in range(7)}}
+        with tempfile.TemporaryDirectory() as tmp:
+            [e] = entregas.expandir(carpeta(tmp, contenido), "A01")
+        self.assertEqual(e.error, "")
+        self.assertEqual(len(e.avisos), 2)
+        self.assertIn("memoria.docx (el documento está dañado o protegido)", e.avisos[0])
+        self.assertIn("img/4.png y 2 más", e.avisos[1])
+
+    def test_un_fallo_raro_al_leer_un_fichero_no_tumba_la_entrega(self):
+        def texto_de(nombre, datos):
+            if nombre == "a.php":
+                raise MemoryError
+            return datos.decode()
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(entregas.ficheros, "texto_de", texto_de):
+            [e] = entregas.expandir(carpeta(tmp, {"A01/a.php": b"a", "A01/b.php": b"hola"}), "A01")
+        self.assertIn("hola", e.texto)
+        self.assertIn("a.php (fallo inesperado, MemoryError)", e.avisos[0])
+
+    def test_topes_de_documentos_y_de_tiempo(self):
+        documentos = {f"A01/{i:02d}.docx": docx([f"texto {i}"]) for i in range(entregas.MAX_DOCUMENTOS + 1)}
+        with tempfile.TemporaryDirectory() as tmp:
+            raiz = carpeta(tmp, documentos)
+            [e] = entregas.expandir(raiz, "A01")
+            self.assertIn("20.docx (la entrega trae más de 20 documentos)", e.avisos[0])
+            with mock.patch.object(entregas, "MAX_SEGUNDOS", -1):
+                [e] = entregas.expandir(raiz, "A01")
+        self.assertEqual(e.codigo, "unreadable")
+        self.assertIn("tarda demasiado", e.error)
 
     def test_elemento_borrado_no_da_entregas(self):
         with tempfile.TemporaryDirectory() as tmp:

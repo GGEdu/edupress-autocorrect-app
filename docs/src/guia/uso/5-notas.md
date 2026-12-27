@@ -23,9 +23,9 @@ El cuerpo del issue es la tabla de la clase:
 
 Debajo, **un comentario por alumno** con su corrección:
 
+- **las alertas para ti**, lo primero: ficheros que no se han podido leer o se han quedado fuera, dudas de la IA, entregas que intentan influir en la nota, una nota que no cuadraba y se ha corregido, o una entrega puntuada sobre un máximo distinto del de las demás;
 - **la nota por criterio**, con la *evidencia* (el trozo de la entrega en el que se basa) y la *justificación*;
-- **el comentario para el alumno**, listo para copiar;
-- **las alertas para ti**: dudas de la IA, entregas que intentan influir en la nota, o una nota que no cuadraba y se ha corregido.
+- **el comentario para el alumno**, listo para copiar.
 
 La nota es siempre la suma de los criterios. Si la IA da otra cifra, se publica la suma y se avisa en las alertas.
 
@@ -43,6 +43,12 @@ La nota es el [consenso](./2-agente#varios-agentes-el-consenso) (la mediana de c
 
 La corrección es una propuesta. Mira primero las entregas con alertas y las que tengan notas extremas, y comprueba que la evidencia de cada criterio dice lo que dice la justificación.
 
+### Si no estás de acuerdo con una nota
+
+La nota buena es la que pones tú. Cámbiala en tu cuaderno o en el CSV descargado. Si quieres dejar constancia, edita el comentario del alumno (**⋯ → Edit**): la tabla y el CSV de GitHub no se actualizan solos.
+
+Si el mismo criterio falla en varios alumnos, concreta la rúbrica y vuelve a corregir la práctica. La IA hace una propuesta nueva, que puede variar también en los demás.
+
 ## Las notas en Excel
 
 1. En el issue, abre el enlace **registro**. También está en la pestaña **Actions**, ejecución «Corregir entregas subidas».
@@ -53,4 +59,4 @@ El CSV se guarda 30 días.
 
 ## Volver a corregir una práctica entera
 
-Por ejemplo, tras cambiar la rúbrica en el [paso 3](./3-practica): pestaña **Actions** → **Corregir entregas subidas** → **Run workflow**, escribe el nombre de la práctica y pulsa **Run workflow**. Llega un issue nuevo con todas las entregas corregidas otra vez.
+Por ejemplo, tras cambiar la rúbrica en el [paso 3](./3-practica): pestaña **Actions** → **Corregir entregas subidas** → **Run workflow**, escribe el nombre de la práctica y pulsa **Run workflow**. Llega un issue nuevo con todas las entregas corregidas otra vez: gasta tantas peticiones como la primera.

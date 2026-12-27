@@ -1,7 +1,8 @@
 """Comprueba y ajusta la corrección que devuelve el modelo.
 
 La nota publicada es siempre la suma de los criterios, cada uno acotado entre 0 y
-su máximo. Si el modelo dio otra cifra, se avisa en las alertas.
+su máximo. Si el modelo dio otra cifra, se avisa en las alertas. Solo pasan los campos
+de esquema.json: los demás (`error`, `agentes`…) los pone el corrector, no el modelo.
 """
 
 import math
@@ -12,9 +13,17 @@ class SalidaInvalida(Exception):
 
 
 def _numero(valor: object, campo: str) -> float:
-    if isinstance(valor, bool) or not isinstance(valor, (int, float)) or not math.isfinite(valor):
-        raise SalidaInvalida(f"«{campo}» no es un número válido.")
-    return float(valor)
+    try:
+        if not isinstance(valor, bool) and isinstance(valor, (int, float)) and math.isfinite(valor):
+            return float(valor)
+    except OverflowError:  # un entero de cientos de cifras
+        pass
+    raise SalidaInvalida(f"«{campo}» no es un número válido.")
+
+
+def _texto(valor: object) -> str:
+    """Un emoji a medias (\\ud83d sin su pareja) es JSON válido, pero no se puede guardar en UTF-8."""
+    return str(valor).encode("utf-8", "replace").decode("utf-8")
 
 
 def _criterio(c: object) -> tuple[dict, bool]:
@@ -26,7 +35,8 @@ def _criterio(c: object) -> tuple[dict, bool]:
     maximo = max(_numero(c.get("maximo"), "maximo"), 0.0)
     original = _numero(c.get("puntos"), "puntos")
     puntos = min(max(original, 0.0), maximo)
-    return {**c, "puntos": puntos, "maximo": maximo, "evidencia": str(c.get("evidencia") or "")}, puntos != original
+    return {"criterio": _texto(c["criterio"]), "puntos": puntos, "maximo": maximo,
+            "evidencia": _texto(c.get("evidencia") or ""), "justificacion": _texto(c["justificacion"])}, puntos != original
 
 
 def _alertas(brutas: object) -> list[str]:
@@ -36,7 +46,7 @@ def _alertas(brutas: object) -> list[str]:
         return []
     lista = brutas if isinstance(brutas, list) else [brutas]
     textos = (" ".join(str(v) for v in a.values()) if isinstance(a, dict) else str(a) for a in lista)
-    return [t for t in textos if t.strip()]
+    return [_texto(t) for t in textos if t.strip()]
 
 
 def normalizar(correccion: dict) -> dict:
@@ -56,14 +66,21 @@ def normalizar(correccion: dict) -> dict:
     dada = (correccion.get("nota"), correccion.get("nota_maxima"))
     if not _misma_nota(dada, (nota, nota_maxima)):
         alertas.append(
-            f"El modelo dio {dada[0]} / {dada[1]}; la nota publicada es la suma de los criterios."
+            f"El modelo dio {_corto(dada[0])} / {_corto(dada[1])}; la nota publicada es la suma de los criterios."
         )
-    return {**correccion, "criterios": criterios, "nota": nota,
-            "nota_maxima": nota_maxima, "alertas": alertas}
+    return {"nota": nota, "nota_maxima": nota_maxima, "criterios": criterios,
+            "comentario_alumno": _texto(correccion["comentario_alumno"]), "alertas": alertas}
+
+
+def _corto(valor: object) -> str:
+    try:
+        return _texto(valor)[:30]
+    except ValueError:  # un entero de más de 4300 cifras no se puede escribir
+        return "un número imposible"
 
 
 def _misma_nota(dada: tuple, calculada: tuple) -> bool:
     try:
         return all(abs(float(a) - b) < 0.01 for a, b in zip(dada, calculada))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return False

@@ -16,7 +16,7 @@ Cada docente trabaja en **su propia copia** del repo, con su propia clave de IA.
 ## Cómo funciona
 
 ```mermaid
-flowchart LR
+flowchart TD
     D["Tú: formulario<br/>o subida"] --> A["GitHub Actions"]
     A --> IA[("IA")]
     IA --> A

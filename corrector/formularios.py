@@ -34,7 +34,10 @@ def _descripcion(raiz: Path, tipo: str, nombre: str) -> str:
     except OSError:
         return ""
     texto = " ".join(campos.get("description", "").replace("<", "‹").replace(">", "›").split())
-    return texto if len(texto) <= MAX_DESCRIPCION else texto[: MAX_DESCRIPCION - 1] + "…"
+    if len(texto) <= MAX_DESCRIPCION:
+        return texto
+    corte = texto.rfind(". ", 0, MAX_DESCRIPCION)  # por una frase entera; si no hay, por una palabra
+    return texto[: corte + 1] if corte > 0 else texto[: MAX_DESCRIPCION - 1].rsplit(" ", 1)[0] + "…"
 
 
 def _bloque_literal(lineas: list[str], sangria: int) -> str:

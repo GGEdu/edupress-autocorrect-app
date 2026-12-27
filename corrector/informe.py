@@ -29,14 +29,11 @@ def neutralizar(texto: object) -> str:
     Solo se escapa el `<` que puede abrir HTML o un enlace automático (le sigue una letra,
     `/`, `!` o `?`): así `anio < 1970` se lee igual, también dentro de código.
     """
-    return (
-        _HTML.sub("&lt;", str(texto))
-        .replace("![", "!" + ANCHO_CERO + "[")
-        .replace("](", "]" + ANCHO_CERO + "(")
-        .replace("@", "@" + ANCHO_CERO)
-    )
+    sin_html = _HTML.sub("&lt;", str(texto)).replace("![", "!" + ANCHO_CERO + "[")
+    return _ENLACE.sub("]" + ANCHO_CERO, sin_html).replace("@", "@" + ANCHO_CERO)
 
 
+_ENLACE = re.compile(r"\](?=[(\[:])")  # [texto](url), [texto][ref] y [ref]: url
 _HTML = re.compile(r"<(?=[A-Za-z/!?])")
 _TANDA = re.compile(r"`+")
 
@@ -78,7 +75,7 @@ def aviso_de_fallo(titulo: str, error: str, registro: str) -> str:
 def celda(texto: object) -> str:
     """Texto seguro dentro de una celda de tabla Markdown (y en una línea de lista)."""
     linea = " ".join(str(texto).split())
-    return "".join(_codigo_html(t) if es_codigo else neutralizar(t).replace("|", "\\|")
+    return "".join(_codigo_html(t) if es_codigo else neutralizar(t).replace("|", "&#124;")
                    for es_codigo, t in _trozos(linea))
 
 
@@ -87,8 +84,10 @@ def codigo(texto: object) -> str:
     t = " ".join(str(texto).split())
     if not t:
         return ""
+    if "|" in t:  # `\\|` partiría la fila si ya hay una barra invertida delante
+        return _codigo_html(t)
     valla = "`" * (max((len(m) for m in re.findall(r"`+", t)), default=0) + 1)
-    return f"{valla} {t} {valla}".replace("|", "\\|")
+    return f"{valla} {t} {valla}"
 
 
 def numero(valor: float) -> str:
@@ -98,9 +97,10 @@ def numero(valor: float) -> str:
 
 def informe(resultado: dict) -> str:
     alumno = celda(resultado.get("alumno") or "sin seudónimo")
-    lineas = [
-        f"## Corrección de {alumno}: {numero(resultado['nota'])} / {numero(resultado['nota_maxima'])}",
-        "",
+    lineas = [f"## Corrección de {alumno}: {numero(resultado['nota'])} / {numero(resultado['nota_maxima'])}", ""]
+    if resultado["alertas"]:  # lo primero: si el comentario se recorta, no se pierden
+        lineas += ["### Alertas para el docente", "", *[f"- {celda(alerta)}" for alerta in resultado["alertas"]], ""]
+    lineas += [
         "| Criterio | Puntos | Evidencia | Justificación |",
         "|---|---|---|---|",
     ]
@@ -120,9 +120,6 @@ def informe(resultado: dict) -> str:
                     else f"Error: {celda(a.get('error', ''))}")
             lineas.append(f"| {celda(a['agente'])} | {nota} |")
     lineas += ["", "### Comentario para el alumno", "", neutralizar(resultado["comentario_alumno"]).strip()]
-    if resultado["alertas"]:
-        lineas += ["", "### Alertas para el docente", ""]
-        lineas += [f"- {celda(alerta)}" for alerta in resultado["alertas"]]
     lineas += ["", "---", f"_{pie(resultado)}_", ""]
     return "\n".join(lineas)
 
@@ -146,8 +143,8 @@ def pie(resultado: dict) -> str:
 
 def comprobar_fugas(texto: str, entorno: dict) -> None:
     for nombre in SECRETOS:
-        valor = entorno.get(nombre, "")
-        if len(valor) >= 8 and valor in texto:
+        # Por trozos: si se guardó con un salto de línea, entera no aparecería en el texto.
+        if any(len(trozo) >= 8 and trozo in texto for trozo in entorno.get(nombre, "").split()):
             raise FugaDeSecreto(f"El comentario contiene el valor de {nombre}; no se publica.")
 
 

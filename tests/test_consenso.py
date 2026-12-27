@@ -89,6 +89,45 @@ class Combinar(unittest.TestCase):
         self.assertTrue(any("El agente b puntuó criterios que no tienen los demás" in a and "«Comentarios»" in a
                             for a in r["alertas"]))
 
+    def test_maximos_distintos_se_pasan_a_la_escala_que_mas_se_repite(self):
+        # El primero lee mal la rúbrica: sin escala, la mediana daba 8 sobre 5.
+        raro = correccion((4, 2), maximos=(5, 5), comentario="del raro")
+        r = consenso.combinar(BASE, [("raro", raro), ("b", correccion((8, 2), maximos=(10, 5))),
+                                     ("c", correccion((9, 2), maximos=(10, 5)))])
+        self.assertEqual([(c["puntos"], c["maximo"]) for c in r["criterios"]], [(8, 10), (2, 5)])
+        self.assertEqual((r["nota"], r["nota_maxima"]), (10, 15))
+        self.assertIn("«Funciona» sobre el mismo máximo (raro 5, b 10, c 10)", r["alertas"][0])
+        self.assertFalse(any("discrepan" in a for a in r["alertas"]))  # 4 de 5 es lo mismo que 8 de 10
+
+    def test_la_nota_nunca_pasa_del_maximo(self):
+        casos = [((5, 1), (5, 10)), ((10, 1), (10, 1)), ((3, 0), (4, 0)), ((0, 0), (0, 5))]
+        for puntos, maximos in casos:
+            otro = correccion((8, 5), maximos=(8, 5))
+            for orden in ([("a", correccion(puntos, maximos=maximos)), ("b", otro)],
+                          [("b", otro), ("a", correccion(puntos, maximos=maximos))]):
+                r = consenso.combinar(BASE, orden)
+                for c in r["criterios"]:
+                    self.assertTrue(0 <= c["puntos"] <= c["maximo"], (puntos, maximos, c))
+
+    def test_manda_la_lista_de_criterios_que_mas_se_repite(self):
+        corto = correccion((4,), nombres=("Funciona",), maximos=(5,))
+        r = consenso.combinar(BASE, [("corto", corto), ("b", correccion((4, 2))), ("c", correccion((4, 2)))])
+        self.assertEqual((r["nota"], r["nota_maxima"]), (6, 10))
+        r = consenso.combinar(BASE, [("corto", corto), ("b", correccion((4, 2)))])  # empate: la más completa
+        self.assertEqual((r["nota"], r["nota_maxima"]), (6, 10))
+
+    def test_un_criterio_con_otro_nombre_se_junta_por_el_orden_y_se_avisa(self):
+        b = correccion((3, 1), nombres=("Funciona", "Limpieza"))
+        r = consenso.combinar(BASE, [("a", correccion((4, 2))), ("b", b)])
+        self.assertEqual([c["puntos"] for c in r["criterios"]], [3.5, 1.5])
+        self.assertTrue(any("«Limpieza» (b) con «Estilo»" in a for a in r["alertas"]))
+
+    def test_no_se_juntan_por_el_orden_si_no_valen_lo_mismo(self):
+        b = correccion((3, 6), nombres=("Funciona", "Pruebas"), maximos=(5, 8))
+        r = consenso.combinar(BASE, [("a", correccion((4, 2))), ("b", b), ("c", correccion((4, 2)))])
+        self.assertEqual([(c["puntos"], c["maximo"]) for c in r["criterios"]], [(4, 5), (2, 5)])
+        self.assertTrue(any("«Pruebas»" in a and "no cuentan" in a for a in r["alertas"]))
+
     def test_nombres_en_otro_alfabeto_no_se_confunden(self):
         griego = correccion((4, 2), nombres=("Λειτουργία", "Στυλ"))
         otro = correccion((2, 4), nombres=("Στυλ", "Λειτουργία"))

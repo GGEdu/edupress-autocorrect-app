@@ -37,6 +37,20 @@ class Normalizar(unittest.TestCase):
         for brutas, esperadas in casos:
             self.assertEqual(resultado.normalizar(correccion(alertas=brutas))["alertas"], esperadas, brutas)
 
+    def test_solo_pasan_los_campos_del_esquema(self):
+        c = correccion(error=None, agentes=5, ficheros="x", alumno="otro")
+        c["criterios"][0]["extra"] = "x"
+        r = resultado.normalizar(c)
+        self.assertEqual(set(r), {"nota", "nota_maxima", "criterios", "comentario_alumno", "alertas"})
+        self.assertEqual(set(r["criterios"][0]), {"criterio", "puntos", "maximo", "evidencia", "justificacion"})
+
+    def test_un_emoji_a_medias_no_impide_guardar(self):
+        c = correccion(comentario_alumno="bien \ud83d", alertas=["ojo \ud83d"])
+        c["criterios"][0]["evidencia"] = "\ud83d"
+        r = resultado.normalizar(c)
+        str(r).encode("utf-8")
+        self.assertEqual(r["comentario_alumno"], "bien ?")
+
     def test_no_muta_la_entrada(self):
         c = correccion(nota=10)
         resultado.normalizar(c)
@@ -51,6 +65,7 @@ class Normalizar(unittest.TestCase):
             correccion(comentario_alumno=None),
             correccion(criterios=[{**CORRECCION["criterios"][0], "maximo": float("nan")}]),
             correccion(criterios=[{**CORRECCION["criterios"][0], "puntos": float("inf")}]),
+            correccion(criterios=[{**CORRECCION["criterios"][0], "puntos": 10 ** 400}]),
         ]
         for mala in malas:
             with self.subTest(mala=mala), self.assertRaises(resultado.SalidaInvalida):

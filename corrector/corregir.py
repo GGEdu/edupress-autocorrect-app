@@ -14,6 +14,7 @@ Configuración por variables de entorno (las vacías cuentan como no definidas):
 
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -42,7 +43,7 @@ def _leer(d: Path, fichero: str, obligatorio: bool = True) -> str:
 def _interpretar(respuesta: ia.Respuesta) -> dict:
     try:
         return resultado.normalizar(ia.extraer_json(respuesta.texto))
-    except (ValueError, resultado.SalidaInvalida) as error:
+    except (ValueError, RecursionError, resultado.SalidaInvalida) as error:
         if respuesta.cortada:  # el JSON llega roto: mejor decir por qué que el error de lectura
             raise ErrorCorreccion("La respuesta del modelo se ha cortado a medias porque ha llegado a su límite "
                                   "de longitud. Si vuelve a pasar, prueba otro modelo en la variable IA_MODELO.") from None
@@ -101,6 +102,11 @@ def configuracion(entorno: dict) -> dict:
         raise ErrorCorreccion(
             f"Falta la clave de IA. Créala en {pagina_secretos(entorno)} con el nombre IA_CLAVE "
             "y la clave del proveedor como valor (los pasos están en el issue «Empieza aquí»)."
+        )
+    if not re.fullmatch(r"[!-~]+", clave):  # con un salto de línea en medio, el fallo de la petición la citaría
+        raise ErrorCorreccion(
+            "La clave de IA está mal guardada: lleva espacios, saltos de línea o signos raros en medio. "
+            f"Vuelve a copiarla entera, en una sola línea, en IA_CLAVE ({pagina_secretos(entorno, nueva=False)})."
         )
     return {"clave": clave, "url": var("IA_URL", URL_POR_DEFECTO), "modelo": var("IA_MODELO", MODELO_POR_DEFECTO)}
 
