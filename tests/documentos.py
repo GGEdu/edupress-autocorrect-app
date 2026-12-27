@@ -4,22 +4,39 @@ import io
 import zipfile
 
 
-def zip_de(entradas: dict[str, bytes]) -> bytes:
+def zip_de(entradas: dict[str, bytes], compresion: int = zipfile.ZIP_STORED) -> bytes:
     buffer = io.BytesIO()
-    with zipfile.ZipFile(buffer, "w") as z:
+    with zipfile.ZipFile(buffer, "w", compresion) as z:
         for nombre, datos in entradas.items():
             z.writestr(nombre, datos)
     return buffer.getvalue()
 
 
+def zip_que_miente(nombre: str, datos: bytes, declarado: int) -> bytes:
+    """Un ZIP comprimido que dice que su único fichero ocupa `declarado` bytes."""
+    crudo = bytearray(zip_de({nombre: datos}, zipfile.ZIP_DEFLATED))
+    real, falso = len(datos).to_bytes(4, "little"), declarado.to_bytes(4, "little")
+    for firma, posicion in ((b"PK\x03\x04", 22), (b"PK\x01\x02", 24)):
+        i = crudo.index(firma) + posicion
+        assert crudo[i:i + 4] == real
+        crudo[i:i + 4] = falso
+    return bytes(crudo)
+
+
 def docx(parrafos: list[str]) -> bytes:
-    cuerpo = "".join(f"<w:p><w:r><w:t>{p}</w:t></w:r></w:p>" for p in parrafos)
+    return docx_xml("".join(f"<w:p><w:r><w:t>{p}</w:t></w:r></w:p>" for p in parrafos))
+
+
+def docx_xml(cuerpo: str) -> bytes:
     xml = f'<?xml version="1.0"?><w:document xmlns:w="w"><w:body>{cuerpo}</w:body></w:document>'
     return zip_de({"word/document.xml": xml.encode()})
 
 
 def odt(parrafos: list[str]) -> bytes:
-    cuerpo = "".join(f"<text:p>{p}</text:p>" for p in parrafos)
+    return odt_xml("".join(f"<text:p>{p}</text:p>" for p in parrafos))
+
+
+def odt_xml(cuerpo: str) -> bytes:
     return zip_de({"content.xml": f'<office:document-content><office:body>{cuerpo}</office:body></office:document-content>'.encode()})
 
 
